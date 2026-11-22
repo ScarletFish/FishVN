@@ -26,6 +26,10 @@
     saveConfig({ quit_behavior: e.target.value });
   }
 
+  function onGameEndBehaviorChange(e) {
+    saveConfig({ game_end_behavior: e.target.value });
+  }
+
   async function saveToolPath(field, raw) {
     const path = (raw ?? '').trim();
     const isMagpie = field === 'magpie';
@@ -68,6 +72,32 @@
             onchange={onMinimizeOnLaunchChange}
           />
           <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="form-label">{t('settings.gameEndBehavior')}</div>
+      <div class="seg-radio-group" role="radiogroup" aria-label={t('settings.gameEndBehavior')}>
+        <label class="seg-radio-item">
+          <input
+            type="radio"
+            name="game-end-behavior"
+            value="show_window"
+            checked={config.game_end_behavior === 'show_window'}
+            onchange={onGameEndBehaviorChange}
+          />
+          {t('settings.gameEndShow')}
+        </label>
+        <label class="seg-radio-item">
+          <input
+            type="radio"
+            name="game-end-behavior"
+            value="stay_minimized"
+            checked={config.game_end_behavior === 'stay_minimized'}
+            onchange={onGameEndBehaviorChange}
+          />
+          {t('settings.gameEndStay')}
         </label>
       </div>
     </div>

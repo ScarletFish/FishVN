@@ -373,7 +373,7 @@ fn watch(
         }
         if seconds > 0 {
             if let Some(app) = &app {
-                restore_window(app, config.minimize_on_launch);
+                restore_window(app, config.game_end_behavior == settings::GameEndBehavior::ShowWindow);
                 let _ = app.emit(
                     "session-ended",
                     SessionEnded {

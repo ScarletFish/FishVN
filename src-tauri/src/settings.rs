@@ -66,6 +66,14 @@ pub enum QuitBehavior {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GameEndBehavior {
+    #[default]
+    ShowWindow,
+    StayMinimized,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum StartupPage {
     #[default]
@@ -166,6 +174,7 @@ config_fields! {
         vndb_sync_wishlist: bool = false,
         vndb_sync_rating: bool = true,
         quit_behavior: QuitBehavior = QuitBehavior::Quit,
+        game_end_behavior: GameEndBehavior = GameEndBehavior::ShowWindow,
         minimize_on_launch: bool = true,
         startup_page: StartupPage = StartupPage::Home,
         backup_retention_days: Option<u64> = None,
@@ -197,6 +206,7 @@ pub struct ConfigPatch {
     pub magpie_path: Option<String>,
     pub le_path: Option<String>,
     pub quit_behavior: Option<QuitBehavior>,
+    pub game_end_behavior: Option<GameEndBehavior>,
     pub minimize_on_launch: Option<bool>,
     pub startup_page: Option<StartupPage>,
     #[serde(default, deserialize_with = "double_option")]
@@ -232,6 +242,7 @@ pub struct ConfigView {
     pub magpie_path: Option<String>,
     pub le_path: Option<String>,
     pub quit_behavior: QuitBehavior,
+    pub game_end_behavior: GameEndBehavior,
     pub minimize_on_launch: bool,
     pub startup_page: StartupPage,
     pub backup_retention_days: Option<u64>,
@@ -258,6 +269,7 @@ impl From<&AppConfig> for ConfigView {
             magpie_path: config.magpie_path.clone(),
             le_path: config.le_path.clone(),
             quit_behavior: config.quit_behavior,
+            game_end_behavior: config.game_end_behavior,
             minimize_on_launch: config.minimize_on_launch,
             startup_page: config.startup_page,
             backup_retention_days: config.backup_retention_days,
@@ -908,6 +920,25 @@ mod tests {
         let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
         assert!(text.contains("hotkey_binding"));
         assert!(text.contains("mute_on_blur"));
+    }
+
+    #[test]
+    fn 关闭游戏时行为默认显示主界面且补丁可改() {
+        let _guard = exclusive();
+        let tmp = tempfile::tempdir().unwrap();
+        init(tmp.path());
+        assert_eq!(current().game_end_behavior, GameEndBehavior::ShowWindow);
+
+        let config = patch(
+            tmp.path(),
+            ConfigPatch { game_end_behavior: Some(GameEndBehavior::StayMinimized), ..Default::default() },
+        )
+        .unwrap();
+        assert_eq!(config.game_end_behavior, GameEndBehavior::StayMinimized);
+        assert_eq!(view().game_end_behavior, GameEndBehavior::StayMinimized);
+
+        init(tmp.path());
+        assert_eq!(current().game_end_behavior, GameEndBehavior::StayMinimized);
     }
 
     #[test]
