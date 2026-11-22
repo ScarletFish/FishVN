@@ -90,6 +90,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             reveal_main(app);
         }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
@@ -193,6 +194,10 @@ fn main() {
                 let _ = app.manage(tray);
             }
 
+            if let Err(e) = fishvn::game_control::rebind(app.handle()) {
+                log::warn!(target: "hotkey", "启动时热键注册失败，设置页可重新指定：{e}");
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -244,6 +249,7 @@ fn main() {
             commands::create_local_tag,
             commands::get_config,
             commands::update_config,
+            commands::validate_hotkey,
             commands::resolve_app_quit,
             commands::test_vndb_token,
             commands::sync_vndb,

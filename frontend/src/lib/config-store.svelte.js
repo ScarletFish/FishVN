@@ -27,6 +27,8 @@ function emptyConfig() {
     minimize_on_launch: true,
     startup_page: 'home',
     backup_retention_days: null,
+    hotkey_binding: 'Ctrl+Alt+Z',
+    mute_on_blur: false,
   };
 }
 
@@ -59,6 +61,8 @@ function normalize(raw) {
     minimize_on_launch: raw.minimize_on_launch !== false,
     startup_page: normalizeStartupPage(raw.startup_page),
     backup_retention_days: raw.backup_retention_days ?? null,
+    hotkey_binding: typeof raw.hotkey_binding === 'string' ? raw.hotkey_binding : 'Ctrl+Alt+Z',
+    mute_on_blur: raw.mute_on_blur === true,
   };
 }
 

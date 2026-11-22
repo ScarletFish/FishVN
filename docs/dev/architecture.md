@@ -12,7 +12,7 @@
 | 契约 | IPC 结构体与数据库行映射同源 | `types.rs` + `generated/metadata.rs` + `generated/characters.rs` |
 | 前端 | 唯一 IPC 网关 + 视图自持状态 | `api.js` / `views/` / `*.svelte.js` |
 
-允许的方向：入口 → 领域 → 数据；领域之间单向引用（编排层 `sessions` `backfill` 可引用叶子模块）。`settings` `tasks` `thumbs` `metadata` `characters` 是叶子，不反向引用入口。进程级静态只用于明确的缓存或单例（`settings::CACHE`、`sync::plan_cache`、`tagdict::DICT/GROUPS`），新增前先确认它不是可以随连接走的普通状态。
+允许的方向：入口 → 领域 → 数据；领域之间单向引用（编排层 `sessions` `backfill` 可引用叶子模块）。`settings` `tasks` `thumbs` `metadata` `audio` 是叶子，不反向引用入口；`game_control` 编排热键与窗口动作、引用 `audio` 和 `settings`。进程级静态只用于明确的缓存或单例（`settings::CACHE`、`sync::plan_cache`、`tagdict::DICT/GROUPS`、`audio::ORIGINALS`、`game_control::BINDING`），新增前先确认它不是可以随连接走的普通状态。
 
 前端 `views/` 自取数、自持 `$state`；`lib/` 里的 `*.svelte.js` 是模块级单例，四套事件总线（`events` / `library-events` / `config-events` / `task-events`）各管一类广播。单窗口桌面应用不设集中式 store。
 
@@ -64,6 +64,8 @@
 | 补全页多选只落在可见行上 | 用户看着 3 行、实际补了 30 行；「补全所选」跑看不到的条目 | 选中集决策收在 `backfill-list.js::pickOnClick` 纯函数（区间按 `items` 现算，锚点被筛掉退化为单选），视图侧切范围 / 「仅看无 ID」时裁掉不可见选中并提示；`backfill-list.test.js` 守区间与 +/- 规则 |
 | `vndb_id` 没有手填入口 | 手填的 id 可能指向不存在的作品，此后拉取永远失败 | 表单里只能走搜索候选（`vn-merge-flow` 逐字段确认后写入）；另一条写入路径是同步创建；`tests/games.rs` 守格式与唯一性 |
 | 猜测绑定能被集中复核 | 按名称自动绑定的条目跑完就找不到了，错配无从发现 | `backfill.rs::resolve_vndb_id` 以 `bind_source: search` 标记并记 `hit_count` / `picked_id` / `picked_title`；行上对 `search` 显示「搜索匹配」与命中条数，扫一眼即可发现错配；`accept()` 改绑 patch 把来源改成 `existing` 即自动退出；`BackfillPanel` 对任何有 `vndb_id` 的行开放「换绑」，不依赖运行期状态 |
+| 静音恢复还原原状态 | 游戏本来被用户静音，失焦切回后被自动取消静音 | `audio::ORIGINALS` 静音前记下每个 PID 的原状态，恢复时按原状态写回而非一律取消；`mute` 对已记录的 PID 幂等，会话结束兜底 `restore_all` |
+| 热键配置变更即时生效 | 改了组合键后旧键仍响应、新键无效 | `update_config` 检测到 `hotkey_binding` 变化即调 `game_control::rebind`，devhttp 镜像同一逻辑由 parity 守；`BINDING` 记当前注册值，重注册先注销旧键；binding 置空即注销、不注册 |
 
 ## 改动影响面矩阵
 
@@ -74,7 +76,8 @@
 | 改表结构 | 加列只改规格里的 `col_def`（元数据与角色各一份），补列清单由生成器同步；改型 / 拆表在 `migrations.rs` 递增版本；其他表仍在 `db.rs` 手写 | `check:generated` + `npm test`（建库与旧库补列路径） |
 | 改标签分类或范围 | 只改 `spec/tags.json`；生成器产出 Rust 与 JS 两侧，消费方读生成物 | `check:generated` + `npm test` + `check:frontend` |
 | 加命令 | `commands.rs` + `generate_handler!` + `devhttp.rs` 镜像 + `api.js` | parity 测试 + `check:rust` |
-| 改首屏/启动 | `index.html` 启动页、`main.js` 的 `app:ready`、`MyList` 首次加载 | `check:frontend` + FDD 第 4 节的性能口径 |
+| 改热键或失焦静音 | `game_control.rs`（注册与最小化）、`audio.rs`（WASAPI 原状态）、`sessions.rs::watch` 的 `in_front` 翻转、`settings.rs` 三处声明、前端 `HotkeyField.svelte` + `hotkey.js` 格式口径；配置副作用在 `update_config` 与 devhttp 镜像两处同步 | `npm test -w frontend` + `check:frontend` + `check:rust` |
+| 改首屏/启动 | `index.html` 启动页、`main.js` 的 `app:ready`、`MyList` 首次加载 | `check:frontend` + [fdd-impl.md](./fdd-impl.md) 的性能口径 |
 | 加查询条件 | `query.rs` 的条件构造与 `row_matches` | `npm test` |
 | 改同步规则 | `sync.rs` 的判定与应用 + [vndb-sync.md](./vndb-sync.md) | `npm test` |
 | 改标签展示/过滤 | [tags.md](./tags.md) 的规则与 `tagdict` | `check:frontend` + `npm test` |
@@ -84,7 +87,7 @@
 
 ## 性能边界
 
-FDD 第 4 节已实测：启动耗时集中在 webview 导航、bundle 解析与首屏渲染，**不在数据层**；`list_games` 随库规模的量级也在该节。FDD 第 4 节末尾列了几处**有意不优化**的取舍（详情聚合不缓存、某些派生值不缓存、手动流程留空）——改之前先重测，别把取舍当 bug。
+[fdd-impl.md](./fdd-impl.md)「启动性能基线」已实测：启动耗时集中在 webview 导航、bundle 解析与首屏渲染，**不在数据层**；`list_games` 随库规模的量级也在该节。该节末尾列了几处**有意不优化**的取舍（详情聚合不缓存、某些派生值不缓存、手动流程留空）——改之前先重测，别把取舍当 bug。
 
 列表摘要（`list_games`）是例外：已在 `api.listGames` 做进程内缓存，跨视图挂载命中——进/退详情、切换导航不再重拉全量。失效点严格闭合在「库发生变动」一侧：增删改游戏、存安装记录、`saveInstallations`、同步与资料补全落库，以及 `LIBRARY_CHANGED` 广播，都会即时 `invalidateGames()`，保证缓存不陈旧。详情聚合仍维持「打开取一次、关闭即释放」的不缓存策略。
 

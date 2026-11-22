@@ -72,13 +72,14 @@ describe('pickActiveSection', () => {
 });
 
 describe('SETTINGS_SECTIONS', () => {
-  it('六个分区按滚动流顺序排列且 id 唯一', () => {
+  it('七个分区按滚动流顺序排列且 id 唯一', () => {
     expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual([
       'appearance',
       'content',
       'startup',
       'vndb',
       'backup',
+      'hotkey',
       'about',
     ]);
   });

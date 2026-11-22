@@ -106,6 +106,7 @@ export const api = {
   updateGameMetadata: (id, patch) => call('update_game_metadata', { id, patch }),
   getConfig: () => call('get_config'),
   updateConfig: (patch) => call('update_config', { patch }),
+  validateHotkey: (binding) => call('validate_hotkey', { binding }),
   testVndbToken: (token) =>
     token ? call('test_vndb_token', { token }) : call('test_vndb_token'),
   syncVndb: () => call('sync_vndb'),

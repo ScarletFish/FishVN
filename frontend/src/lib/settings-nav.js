@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'startup', label: 'settings.tab.startup' },
   { id: 'vndb', label: 'settings.vndb.tab' },
   { id: 'backup', label: 'settings.tab.backup' },
+  { id: 'hotkey', label: 'settings.hotkeyTab' },
   { id: 'about', label: 'settings.tab.about' },
 ];
 

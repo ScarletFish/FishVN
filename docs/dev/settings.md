@@ -1,6 +1,6 @@
 # 设置项与分区 — Settings
 
-设置页是单条滚动流：六段分区排在同一列，左侧目录跟着滚动高亮、点击跳转，外壳与判定规则见 [shell.md](./shell.md)「设置页」。
+设置页是单条滚动流：七段分区排在同一列，左侧目录跟着滚动高亮、点击跳转，外壳与判定规则见 [shell.md](./shell.md)「设置页」。
 
 ## 一份配置的三处声明
 
@@ -22,6 +22,10 @@
 - 写回一律带单键补丁。`saveConfig` 先乐观合并，失败回滚并提示，成功后广播 `CONFIG_CHANGED`，其它视图据此重载。
 - 分区自己的界面状态（令牌输入、同步计划、备份列表、更新进度）留在分区里。
 - 写完由广播后的重载带回真实值：后端会清洗路径、把明文令牌换成 `has_vndb_token`。
+
+## 快捷键分区的例外
+
+`hotkey_binding` 变更时，`update_config` 会先调 `game_control::install` 注册成功、再写盘——注册失败就不落库，避免前端回滚但磁盘已写入不一致的热键（下次启动又试着注册那个坏键）。这是唯一一个写配置带副作用的分区，devhttp 镜像里的 `update_config` 也要做同样的事，parity 测试守着。启动时 `rebind` 读配置调 `install`，注册失败只记日志、不阻断启动。**没有独立的启用开关**：键帽置空即不注册、有值即注册——热键有值就是启用，这是快捷键的常规语义，不需要一个永远要跟着同步的布尔字段。默认值定义在 `settings.rs::DEFAULT_HOTKEY_BINDING`，前端 `config-store` 的 `emptyConfig` / `normalize` 各写一份同值，改默认要三处同步（文档不写死具体键，避免四处漂移）。`hotkey_binding` 用 `double_option`，清除按钮发 `null` 才会置空；录键框 `HotkeyField.svelte` 把键盘事件拼成「修饰键+主键」格式，先经 `validate_hotkey` 做「格式校验 + 试注册 + 立即释放」探测占用（试注册成功才写入），再由 `update_config` 正式注册并落库。
 
 ## 外观分区的例外
 

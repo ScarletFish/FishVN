@@ -550,8 +550,17 @@ pub fn get_config(_app: tauri::AppHandle) -> Result<settings::ConfigView> {
 #[tauri::command]
 pub fn update_config(app: tauri::AppHandle, patch: ConfigPatch) -> Result<AppConfig> {
     traced("update_config", || {
+        let target = patch.hotkey_binding.as_ref().map(|v| v.as_deref());
+        if let Some(binding) = target {
+            crate::game_control::install(&app, binding)?;
+        }
         settings::patch(&data_dir_or_err(&app)?, patch)
     })
+}
+
+#[tauri::command]
+pub fn validate_hotkey(app: tauri::AppHandle, binding: String) -> Result<()> {
+    crate::game_control::probe(&app, &binding)
 }
 
 #[tauri::command]

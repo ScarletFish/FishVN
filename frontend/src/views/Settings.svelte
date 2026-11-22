@@ -6,6 +6,7 @@
   import StartupSection from './settings/StartupSection.svelte';
   import VndbSection from './settings/VndbSection.svelte';
   import BackupSection from './settings/BackupSection.svelte';
+  import HotkeySection from './settings/HotkeySection.svelte';
   import AboutSection from './settings/AboutSection.svelte';
   import { t } from '../lib/i18n.js';
   import { getScrollViewport } from '../lib/scrollbars.js';
@@ -137,6 +138,7 @@
     <StartupSection />
     <VndbSection {onnavigate} />
     <BackupSection />
+    <HotkeySection />
     <AboutSection />
   </div>
 </div>

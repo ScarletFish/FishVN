@@ -11,7 +11,8 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectBasicAccountingInformation,
-    QueryInformationJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+    JobObjectBasicProcessIdList, QueryInformationJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+    JOBOBJECT_BASIC_PROCESS_ID_LIST,
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -100,6 +101,31 @@ impl Job {
         }
         .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
         Ok(dup)
+    }
+
+    fn process_ids(&self) -> Vec<u32> {
+        const MAX: usize = 512;
+        const HEADER: usize = std::mem::size_of::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
+        let mut buffer = vec![0u8; HEADER + MAX * std::mem::size_of::<usize>()];
+        let header = unsafe { &mut *buffer.as_mut_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>() };
+        header.NumberOfAssignedProcesses = MAX as u32;
+        let queried = unsafe {
+            QueryInformationJobObject(
+                Some(self.0),
+                JobObjectBasicProcessIdList,
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as u32,
+                None,
+            )
+        };
+        if queried.is_err() {
+            return Vec::new();
+        }
+        let offset = std::mem::offset_of!(JOBOBJECT_BASIC_PROCESS_ID_LIST, ProcessIdList);
+        let count = header.NumberOfProcessIdsInList as usize;
+        (0..count)
+            .map(|i| unsafe { *buffer.as_ptr().add(offset + i * std::mem::size_of::<usize>()).cast::<usize>() } as u32)
+            .collect()
     }
 
     fn active_processes(&self) -> u32 {
@@ -280,6 +306,7 @@ fn watch(
     let mut ticks = 0u32;
     let mut in_front = false;
     let mut confirmed = false;
+    let mut muted = false;
 
     loop {
         thread::sleep(TICK);
@@ -297,8 +324,25 @@ fn watch(
         if front {
             foreground += 1;
         }
-        if front != in_front || ticks.is_multiple_of(HEARTBEAT_TICKS) {
+        if front != in_front {
+            if settings::current().mute_on_blur {
+                if !front {
+                    let pids = job.process_ids();
+                    log::debug!(target: "session", "游戏失焦，尝试静音 job 内 {} 个进程：{pids:?}", pids.len());
+                    for pid in pids {
+                        if let Err(e) = crate::audio::mute(pid) {
+                            log::warn!(target: "session", "静音 {pid} 失败：{e}");
+                        }
+                    }
+                    muted = true;
+                } else if muted {
+                    crate::audio::restore_all();
+                    muted = false;
+                }
+            }
             in_front = front;
+            store(&shared, &session_id, alive_at, foreground, None);
+        } else if ticks.is_multiple_of(HEARTBEAT_TICKS) {
             store(&shared, &session_id, alive_at, foreground, None);
         }
         if !confirmed && ticks >= SETTLE_TICKS {
@@ -308,6 +352,9 @@ fn watch(
                 let _ = app.emit("session-started", SessionStarted { game_id: game_id.clone() });
             }
         }
+    }
+    if muted {
+        crate::audio::restore_all();
     }
     store(&shared, &session_id, alive_at, foreground, Some(alive_at));
     if let Ok(conn) = shared.lock() {

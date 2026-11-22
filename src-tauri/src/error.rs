@@ -88,6 +88,12 @@ impl From<rusqlite_migration::Error> for AppError {
     }
 }
 
+impl From<windows::core::Error> for AppError {
+    fn from(e: windows::core::Error) -> Self {
+        Self::Io(std::io::Error::other(e.to_string()))
+    }
+}
+
 pub type Result<T> = std::result::Result<T, AppError>;
 
 const SQLITE_CONSTRAINT_UNIQUE: i32 = 2067;

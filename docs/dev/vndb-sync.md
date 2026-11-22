@@ -4,7 +4,7 @@
 
 ## 1. 定位与字段集
 
-账户同步把用户在 VNDB 的个人列表搬进本地「用户状态」组，与活动集二的元数据同步走不同通道：元数据同步改写元数据行（含 VNDB 的贝叶斯 `rating`），账户同步改写 `user_game_state` 的 `status` 与 `user_rating`。VNDB 的 `vote`（个人评分）映射到 `user_rating`；VNDB 的 `rating`（元数据）仍不触碰 `user_rating`（与 FDD 活动集二备注一致）。
+账户同步把用户在 VNDB 的个人列表搬进本地「用户状态」组，与 FDD 活动集二「作品资料」里的元数据同步走不同通道：元数据同步改写元数据行（含 VNDB 的贝叶斯 `rating`），账户同步改写 `user_game_state` 的 `status` 与 `user_rating`。VNDB 的 `vote`（个人评分）映射到 `user_rating`；VNDB 的 `rating`（元数据）仍不触碰 `user_rating`（与 FDD 活动集二备注一致）。
 
 同步字段为两个：`status`、`user_rating`。`notes` 不上传也不下载，留待后续。身份组、本地安装组、元数据组不在账户同步范围。关联键 `vndb_id` 用于匹配，不参与覆盖语义。
 

@@ -9,6 +9,8 @@ pub use crate::generated::character_roles::CharacterScope;
 
 const FILE_NAME: &str = "config.json";
 
+pub const DEFAULT_HOTKEY_BINDING: &str = "Ctrl+Alt+Z";
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TimeMetric {
@@ -167,6 +169,8 @@ config_fields! {
         minimize_on_launch: bool = true,
         startup_page: StartupPage = StartupPage::Home,
         backup_retention_days: Option<u64> = None,
+        hotkey_binding: Option<String> = Some(DEFAULT_HOTKEY_BINDING.to_owned()),
+        mute_on_blur: bool = false,
     }
     unmerged {
         vndb_token_obf: Option<String> = None,
@@ -197,6 +201,9 @@ pub struct ConfigPatch {
     pub startup_page: Option<StartupPage>,
     #[serde(default, deserialize_with = "double_option")]
     pub backup_retention_days: Option<Option<u64>>,
+    #[serde(default, deserialize_with = "double_option")]
+    pub hotkey_binding: Option<Option<String>>,
+    pub mute_on_blur: Option<bool>,
 }
 
 fn double_option<'de, D, T>(de: D) -> std::result::Result<Option<Option<T>>, D::Error>
@@ -228,6 +235,8 @@ pub struct ConfigView {
     pub minimize_on_launch: bool,
     pub startup_page: StartupPage,
     pub backup_retention_days: Option<u64>,
+    pub hotkey_binding: Option<String>,
+    pub mute_on_blur: bool,
 }
 
 impl From<&AppConfig> for ConfigView {
@@ -252,6 +261,8 @@ impl From<&AppConfig> for ConfigView {
             minimize_on_launch: config.minimize_on_launch,
             startup_page: config.startup_page,
             backup_retention_days: config.backup_retention_days,
+            hotkey_binding: config.hotkey_binding.clone(),
+            mute_on_blur: config.mute_on_blur,
         }
     }
 }
@@ -862,5 +873,50 @@ mod tests {
         std::fs::write(tmp.path().join(FILE_NAME), r#"{"theme":"dark"}"#).unwrap();
         init(tmp.path());
         assert_eq!(current().character_scope, CharacterScope::MainOnly);
+    }
+
+    #[test]
+    fn 避险键默认有值且静音默认关闭补丁可清空() {
+        let _guard = exclusive();
+        let tmp = tempfile::tempdir().unwrap();
+        init(tmp.path());
+        assert_eq!(current().hotkey_binding.as_deref(), Some(DEFAULT_HOTKEY_BINDING));
+        assert!(!current().mute_on_blur);
+
+        let config = patch(
+            tmp.path(),
+            ConfigPatch {
+                hotkey_binding: Some(Some("Ctrl+Shift+M".into())),
+                mute_on_blur: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(config.hotkey_binding.as_deref(), Some("Ctrl+Shift+M"));
+        assert!(config.mute_on_blur);
+        assert_eq!(view().hotkey_binding.as_deref(), Some("Ctrl+Shift+M"));
+
+        let cleared = patch(
+            tmp.path(),
+            ConfigPatch { hotkey_binding: Some(None), ..Default::default() },
+        )
+        .unwrap();
+        assert_eq!(cleared.hotkey_binding, None);
+
+        init(tmp.path());
+        assert_eq!(current().hotkey_binding, None);
+        let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("hotkey_binding"));
+        assert!(text.contains("mute_on_blur"));
+    }
+
+    #[test]
+    fn 旧配置无快捷键字段时回落默认组合键() {
+        let _guard = exclusive();
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(tmp.path().join(FILE_NAME), r#"{"theme":"dark"}"#).unwrap();
+        init(tmp.path());
+        assert_eq!(current().hotkey_binding.as_deref(), Some(DEFAULT_HOTKEY_BINDING));
+        assert!(!current().mute_on_blur);
     }
 }

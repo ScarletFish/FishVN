@@ -1,3 +1,4 @@
+pub mod audio;
 pub mod backfill;
 pub mod backup;
 pub mod characters;
@@ -8,6 +9,7 @@ pub mod db;
 pub mod devhttp;
 pub mod error;
 pub mod fsinfo;
+pub mod game_control;
 pub mod games;
 pub mod generated;
 pub mod installations;

@@ -23,6 +23,7 @@ tokio = { version = "1", features = ["net", "rt", "rt-multi-thread", "time"] }
 axum = "0.8.9"
 futures-util = "0.3"
 tauri-plugin-dialog = "2.8.2"
+tauri-plugin-global-shortcut = "2"
 tauri-plugin-log = "2"
 tauri-plugin-updater = "2"
 image = { version = "0.25", default-features = false, features = [
@@ -36,9 +37,11 @@ steamlocate = "2.1.1"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security",
+    "Win32_System_Com",
     "Win32_System_JobObjects",
     "Win32_System_Threading",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Media_Audio",
     "Win32_UI_WindowsAndMessaging",
 ] }
 tauri-plugin-single-instance = "2"

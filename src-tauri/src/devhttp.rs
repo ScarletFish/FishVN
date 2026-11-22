@@ -105,6 +105,8 @@ pub struct Args {
     pub after: Option<u64>,
     #[serde(default)]
     pub limit: Option<usize>,
+    #[serde(default)]
+    pub binding: Option<String>,
 }
 
 fn id_arg<'de, D>(d: D) -> std::result::Result<Option<String>, D::Error>
@@ -556,7 +558,16 @@ async fn update_config(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> R
     let patch: settings::ConfigPatch = a.parse(a.patch.as_ref(), "patch")?;
     let dir = crate::data_dir(&dev.app)
         .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
+    let target = patch.hotkey_binding.as_ref().map(|v| v.as_deref());
+    if let Some(binding) = target {
+        crate::game_control::install(&dev.app, binding)?;
+    }
     finish(settings::patch(&dir, patch))
+}
+
+async fn validate_hotkey(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
+    let binding = a.binding.as_deref().unwrap_or("");
+    finish(crate::game_control::probe(&dev.app, binding).map(|_| ()))
 }
 
 handler!(apply_sync_plan, |c, a| {
@@ -802,6 +813,7 @@ pub fn router(dev: Dev) -> Router {
         .route("/get_config", post(get_config))
         .route("/tag_dictionary", post(tag_dictionary))
         .route("/update_config", post(update_config))
+        .route("/validate_hotkey", post(validate_hotkey))
         .route("/test_vndb_token", post(test_vndb_token))
         .route("/sync_vndb", post(sync_vndb))
         .route("/apply_sync_plan", post(apply_sync_plan))
@@ -874,6 +886,7 @@ pub const COMMANDS: &[&str] = &[
     "thumbnail",
     "get_config",
     "update_config",
+    "validate_hotkey",
     "tag_dictionary",
     "test_vndb_token",
     "sync_vndb",
