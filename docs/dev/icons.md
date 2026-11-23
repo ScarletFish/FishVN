@@ -13,6 +13,7 @@ UI 图标的单一来源、几何参数与取用方式。
 
 - 图标沿用图标集自带的 viewBox 与填充方式：`phosphor-svelte` 为 256×256、`fill=currentColor` 的填充路径。不假设 24×24 网格或 stroke 描边。
 - 常规 UI 图标统一 `regular` 字重；其他字重需在本文件登记用途后使用。
+- 窗口控制图标（`minus` / `square` / `copy` / `x`）用 `bold`：标题栏按钮在 16px 下需要更实的笔画；`x` 因此在全库一并加粗。范围由 `Icon.svelte` 的 `BOLD_ICONS` 限定。
 - 颜色恒为 `currentColor`，随 L2 语义色；组件与 CSS 不覆盖 `fill` / `stroke` / `viewBox` / `stroke-width`。
 - 全局默认值由 `IconContext` 在应用根统一给定，各调用点不重复写 `weight` / `color`。
 

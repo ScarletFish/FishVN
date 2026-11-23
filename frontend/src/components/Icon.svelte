@@ -80,11 +80,17 @@
     xl: `icon icon--xl`,
   };
 
+  const BOLD_ICONS = new Set(['minus', 'square', 'copy', 'x']);
+
   let { name, size = 'md', class: extra = '' } = $props();
 
   let C = $derived(ICONS[name]);
 </script>
 
 {#if C}
-  <C class={`${SIZE_CLASS[size] ?? SIZE_CLASS.md} ${extra}`.trim()} aria-hidden="true" />
+  <C
+    class={`${SIZE_CLASS[size] ?? SIZE_CLASS.md} ${extra}`.trim()}
+    weight={BOLD_ICONS.has(name) ? 'bold' : undefined}
+    aria-hidden="true"
+  />
 {/if}
