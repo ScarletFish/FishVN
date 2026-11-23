@@ -6,7 +6,7 @@
 
 - 三处版本号一致：根 `package.json`、`frontend/package.json`、`src-tauri/Cargo.toml`。
 - CI 的签名私钥存于 GitHub Secret `TAURI_SIGNING_PRIVATE_KEY`。
-- 本地出包前设置私钥：
+- 本地出包用 `start.bat` 选项 3，脚本自动从 `%USERPROFILE%\.tauri\fishvn.key` 加载私钥；直接命令行构建时仍需自己设置：
   ```powershell
   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "$env:USERPROFILE\.tauri\fishvn.key"
   ```
