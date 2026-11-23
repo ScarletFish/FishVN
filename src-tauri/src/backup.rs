@@ -17,7 +17,7 @@ pub struct BackupMeta {
     pub id: String,
     pub created_at: i64,
     pub size_bytes: u64,
-    pub cover_count: u64,
+    pub image_count: u64,
 }
 
 fn now_secs() -> i64 {
@@ -103,7 +103,7 @@ fn meta_from_dir(path: &Path, id: &str) -> BackupMeta {
         id: id.to_owned(),
         created_at: id_created_at(id),
         size_bytes: dir_size(path),
-        cover_count: count_files(&path.join("covers")),
+        image_count: count_files(&path.join("images")),
     }
 }
 
@@ -121,9 +121,9 @@ pub fn create_backup(conn: &Arc<Mutex<Connection>>, dir: &Path) -> Result<Backup
         guard.execute_batch(&format!("VACUUM INTO {}", vacuum_target(&dest_db)))?;
     }
 
-    let live_covers = dir.join("covers");
-    if live_covers.is_dir() {
-        copy_tree(&live_covers, &dest.join("covers"))?;
+    let live_images = dir.join("images");
+    if live_images.is_dir() {
+        copy_tree(&live_images, &dest.join("images"))?;
     }
     let live_cfg = dir.join("config.json");
     if live_cfg.is_file() {
@@ -212,13 +212,13 @@ fn restore_files(dir: &Path, src: &Path) -> Result<()> {
     let _ = fs::remove_file(dir.join(format!("{}-shm", db::DB_FILE)));
     fs::rename(&tmp, &live_db)?;
 
-    let backup_covers = src.join("covers");
-    if backup_covers.is_dir() {
-        let live_covers = dir.join("covers");
-        if live_covers.exists() {
-            fs::remove_dir_all(&live_covers)?;
+    let backup_images = src.join("images");
+    if backup_images.is_dir() {
+        let live_images = dir.join("images");
+        if live_images.exists() {
+            fs::remove_dir_all(&live_images)?;
         }
-        copy_tree(&backup_covers, &live_covers)?;
+        copy_tree(&backup_images, &live_images)?;
     }
 
     let backup_cfg = src.join("config.json");

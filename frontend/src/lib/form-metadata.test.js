@@ -260,7 +260,7 @@ test('填过任一资料字段就算写过元数据', () => {
     { votecount: '120' },
     { lengthMinutes: '600' },
     { description: '简介' },
-    { coverPath: 'covers/a.jpg' },
+    { coverPath: 'images/a.jpg' },
     { ambiencePath: 'banners/a.jpg' },
     { developers: 'TYPE-MOON' },
     { tags: [{ id: 'g1', name: 'Gore', category: 'cont', rating: 3, vn_count: 640, spoiler: 0 }] },

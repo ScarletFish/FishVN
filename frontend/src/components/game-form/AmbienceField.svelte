@@ -1,6 +1,6 @@
 <script>
   import { t } from '../../lib/i18n.js';
-  import { coverSrc } from '../../lib/cover-src.js';
+  import { imageSrc } from '../../lib/image-src.js';
   import { pickImage } from '../../lib/pick-path.js';
   import { BANNER_ASPECT, BANNER_FOCAL } from '../../lib/cover-focal.js';
   import CoverFocalDialog from './CoverFocalDialog.svelte';
@@ -33,7 +33,7 @@
       return;
     }
     let live = true;
-    coverSrc(next)
+    imageSrc(next)
       .then((url) => {
         if (live) assign(url);
       })

@@ -2,8 +2,8 @@ mod common;
 
 use common::{message, new_game_in as new_game, variant, Db};
 use fishvn::characters::{
-    list_all_staff, list, merge_missing, merge_staff, replace_all, update_staff, StaffMerge,
-    StaffUpdate,
+    list_all_staff, list, merge_missing, merge_staff, replace_all, replace_all_with_images,
+    update_staff, StaffMerge, StaffUpdate,
 };
 use fishvn::games::delete_game;
 use fishvn::types::{CharacterVa, GameCharacter};
@@ -657,4 +657,75 @@ fn 不能把声优并入它自己() {
     assert_eq!(variant(&err), "BadRequest");
     assert_eq!(message(&err), "不能把声优并入它自己");
     assert_eq!(count(&db, "character_va", &id), 1, "拒绝后配音关系保持");
+}
+
+#[test]
+fn 保存角色时把库外立绘复制进游戏目录并改写路径() {
+    // 反例自检：若 replace_all_with_images 直接落前端给的库外路径，
+    // 断言里的 path 含游戏 id/source 与文件字节都会失败。
+    let db = Db::new();
+    let dir = tempfile::tempdir().unwrap();
+    let id = new_game(&db, "导入立绘");
+    let outside = dir.path().join("选中的立绘.jpg");
+    std::fs::write(&outside, b"portrait bytes").unwrap();
+    let role = GameCharacter {
+        image_path: Some(outside.to_string_lossy().into_owned()),
+        ..character("c1", "甲")
+    };
+
+    let saved = replace_all_with_images(&db, &id, &[role], dir.path()).unwrap();
+
+    let path = saved[0].image_path.clone().unwrap();
+    assert!(
+        path.contains(&id) && path.contains("source"),
+        "路径应改写为库内：{path}"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), b"portrait bytes");
+    assert_eq!(list(&db, &id).unwrap()[0].image_path.as_deref(), Some(path.as_str()));
+
+    let again = GameCharacter {
+        image_path: Some(path.clone()),
+        ..character("c1", "甲")
+    };
+    let kept = replace_all_with_images(&db, &id, &[again], dir.path()).unwrap();
+    assert_eq!(kept[0].image_path.as_deref(), Some(path.as_str()), "库内路径保持不变");
+    let source = dir.path().join("images").join(&id).join("source");
+    assert_eq!(std::fs::read_dir(source).unwrap().count(), 1, "重复保存不产生副本");
+}
+
+#[test]
+fn 角色立绘缺失时整包保存失败且不落库() {
+    // 反例自检：若先删旧角色再逐个导图片而不回滚/清理，
+    // 角色行数会变成 1 且源目录会留下好图，两个断言都会失败。
+    let db = Db::new();
+    let dir = tempfile::tempdir().unwrap();
+    let id = new_game(&db, "坏立绘");
+    let good = dir.path().join("好立绘.jpg");
+    std::fs::write(&good, b"good bytes").unwrap();
+    let missing = dir.path().join("不存在.jpg");
+
+    let err = replace_all_with_images(
+        &db,
+        &id,
+        &[
+            GameCharacter {
+                image_path: Some(good.to_string_lossy().into_owned()),
+                ..character("c1", "甲")
+            },
+            GameCharacter {
+                image_path: Some(missing.to_string_lossy().into_owned()),
+                ..character("c2", "乙")
+            },
+        ],
+        dir.path(),
+    )
+    .unwrap_err();
+
+    assert!(message(&err).contains("图片文件不存在"), "错误应说明原因：{}", message(&err));
+    assert_eq!(count(&db, "characters", &id), 0, "失败时库内角色不变");
+    let source = dir.path().join("images").join(&id).join("source");
+    let leftover: Vec<_> = std::fs::read_dir(&source)
+        .map(|entries| entries.flatten().collect())
+        .unwrap_or_default();
+    assert!(leftover.is_empty(), "失败后不该留下已复制的图：{leftover:?}");
 }

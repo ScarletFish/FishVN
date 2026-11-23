@@ -183,7 +183,7 @@ fn 列表带出封面路径_没有元数据行时为_none() {
         &db,
         &covered,
         &MetadataPatch {
-            image_path: Some(Some("D:\\covers\\vndb\\cv75598.jpg".into())),
+            image_path: Some(Some("D:\\images\\vndb\\cv75598.jpg".into())),
             ..Default::default()
         },
         None,
@@ -192,7 +192,7 @@ fn 列表带出封面路径_没有元数据行时为_none() {
 
     assert_eq!(
         find(&db, &covered).unwrap().cover_path.as_deref(),
-        Some("D:\\covers\\vndb\\cv75598.jpg")
+        Some("D:\\images\\vndb\\cv75598.jpg")
     );
 }
 
@@ -265,7 +265,7 @@ fn 联表封面不放大安装计数() {
         &db,
         &id,
         &MetadataPatch {
-            image_path: Some(Some("D:\\covers\\cv1.jpg".into())),
+            image_path: Some(Some("D:\\images\\cv1.jpg".into())),
             ..Default::default()
         },
         None,
@@ -515,7 +515,7 @@ fn delete勾选时删游戏目录不勾选时保留() {
     let kept = new_game(&db, "保留文件");
     let removed = new_game(&db, "删除文件");
     for id in [&kept, &removed] {
-        let source = tree.root.join("covers").join(id).join("source");
+        let source = tree.root.join("images").join(id).join("source");
         std::fs::create_dir_all(&source).unwrap();
         std::fs::write(source.join("cv1.jpg"), b"jpg").unwrap();
     }
@@ -524,11 +524,11 @@ fn delete勾选时删游戏目录不勾选时保留() {
     delete_game_with_files(&db, &removed, true, &tree.root).unwrap();
 
     assert!(
-        tree.root.join("covers").join(&kept).is_dir(),
+        tree.root.join("images").join(&kept).is_dir(),
         "不勾选时目录该留着"
     );
     assert!(
-        !tree.root.join("covers").join(&removed).exists(),
+        !tree.root.join("images").join(&removed).exists(),
         "勾选时目录该删掉"
     );
     assert!(find(&db, &kept).is_none() && find(&db, &removed).is_none());

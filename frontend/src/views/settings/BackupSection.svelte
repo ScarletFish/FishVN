@@ -132,8 +132,8 @@
                 <div class="backup-time">{formatBackupTime(meta.created_at)}</div>
                 <div class="backup-sub">
                   {t('settings.backup.size')} {formatBytes(meta.size_bytes)} · {t(
-                    'settings.backup.covers',
-                    { count: meta.cover_count },
+                    'settings.backup.images',
+                    { count: meta.image_count },
                   )}
                 </div>
               </div>

@@ -30,7 +30,7 @@ pub fn cached(src: &str, data_dir: &Path) -> Result<PathBuf> {
 }
 
 fn cache_dir(src: &Path, data_dir: &Path) -> PathBuf {
-    let root = data_dir.join("covers");
+    let root = data_dir.join("images");
     if let Ok(rel) = src.strip_prefix(&root) {
         if let Some(game_id) = rel.components().next() {
             return root.join(game_id).join("thumbs");
@@ -155,14 +155,14 @@ mod tests {
     #[test]
     fn 库内源图的缩图落到所属游戏目录() {
         let tmp = tempfile::tempdir().unwrap();
-        let src_dir = tmp.path().join("covers").join("游戏甲").join("source");
+        let src_dir = tmp.path().join("images").join("游戏甲").join("source");
         std::fs::create_dir_all(&src_dir).unwrap();
         let src = src_dir.join("cover.jpg");
         std::fs::copy(sample_with_exif(tmp.path(), 700, 980, 1), &src).unwrap();
 
         let out = cached(src.to_str().unwrap(), tmp.path()).unwrap();
         assert!(
-            out.starts_with(tmp.path().join("covers").join("游戏甲").join("thumbs")),
+            out.starts_with(tmp.path().join("images").join("游戏甲").join("thumbs")),
             "缩图应在游戏自己的 thumbs 下：{}",
             out.display()
         );
@@ -174,7 +174,7 @@ mod tests {
         let src = sample(tmp.path(), 700, 980);
         let out = cached(src.to_str().unwrap(), tmp.path()).unwrap();
         assert!(
-            out.starts_with(tmp.path().join("covers").join("thumbs")),
+            out.starts_with(tmp.path().join("images").join("thumbs")),
             "缩图应在公共 thumbs 下：{}",
             out.display()
         );

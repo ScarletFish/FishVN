@@ -628,7 +628,7 @@ export const DICT_ZH = {
       delete: '删除',
       deleted: '删除成功',
       size: '体积',
-      covers: '封面 {count} 张',
+      images: '图片 {count} 张',
       lastBackup: '最近一次：{time}',
       retentionDays: '{days} 天',
     },

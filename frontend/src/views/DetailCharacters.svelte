@@ -4,7 +4,7 @@
   import { t } from '../lib/i18n.js';
   import { initScrollDots } from '../lib/scroll-dots.svelte.js';
   import { api } from '../lib/api.js';
-  import { coverSrc } from '../lib/cover-src.js';
+  import { imageSrc } from '../lib/image-src.js';
   import { displayName } from '../lib/characters.js';
   import { stripBbcode, bbcodeSegments } from '../lib/vn-merge.js';
   import { traitLabel } from '../lib/tag-label.svelte.js';
@@ -87,7 +87,7 @@
     for (const character of characters) {
       const path = character.image_path?.trim();
       if (!path || artUrls[path]) continue;
-      coverSrc(path)
+      imageSrc(path)
         .then((url) => {
           if (live) artUrls = { ...artUrls, [path]: url };
         })

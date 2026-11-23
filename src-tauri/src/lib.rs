@@ -12,6 +12,7 @@ pub mod fsinfo;
 pub mod game_control;
 pub mod games;
 pub mod generated;
+pub mod images;
 pub mod installations;
 pub mod inspect;
 pub mod migrations;

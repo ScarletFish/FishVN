@@ -307,10 +307,17 @@ handler!(merge_staff, |c, a| {
     let merge: characters::StaffMerge = a.parse(a.merge.as_ref(), "merge")?;
     characters::merge_staff(c, &merge)
 });
-handler!(save_game_characters, |c, a| {
+async fn save_game_characters(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
     let list: Vec<GameCharacter> = a.parse(a.characters.as_ref(), "characters")?;
-    characters::replace_all(c, a.id()?, &list)
-});
+    let dir = crate::data_dir(&dev.app)
+        .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
+    finish(characters::replace_all_with_images(
+        &dev.conn.lock().unwrap(),
+        a.id()?,
+        &list,
+        &dir,
+    ))
+}
 handler!(list_active_sessions, |c, _a| sessions::list_active(c));
 handler!(game_play_log, |c, a| {
     let config = settings::current();

@@ -29,7 +29,7 @@ const VN = {
     { role: 'scenario', name: 'Uchikoshi Koutarou', original: '打越 鋼太郎', note: 'Main scenario' },
     { role: 'music', name: 'Amao', original: null, note: null },
   ],
-  image: { id: 'cv75598', local_path: 'D:\\data\\covers\\vndb\\cv75598.jpg' },
+  image: { id: 'cv75598', local_path: 'D:\\data\\images\\vndb\\cv75598.jpg' },
 };
 
 function form(over = {}) {
@@ -118,7 +118,7 @@ test('本地为空的字段也进面板，勾选才填', () => {
   expect(next.alias).toBe('Fate/stay night');
   expect(next.tags.map((t) => t.name)).toEqual(['Gore']);
   expect(next.developers).toBe('TYPE-MOON');
-  expect(next.coverPath).toBe('D:\\data\\covers\\vndb\\cv75598.jpg');
+  expect(next.coverPath).toBe('D:\\data\\images\\vndb\\cv75598.jpg');
   const untouched = applyIncoming(form(), VN, new Set());
   expect(untouched.name).toBe('');
   expect(untouched.coverPath).toBe('');
@@ -184,7 +184,7 @@ test('本地空封面也进面板，勾选才采用', () => {
   expect(conflictRows(form(), VN).map((r) => r.key)).toContain('coverPath');
   expect(applyIncoming(form(), VN, new Set()).coverPath).toBe('');
   expect(applyIncoming(form(), VN, new Set(['coverPath'])).coverPath).toBe(
-    'D:\\data\\covers\\vndb\\cv75598.jpg'
+    'D:\\data\\images\\vndb\\cv75598.jpg'
   );
 });
 
@@ -194,7 +194,7 @@ test('本地有封面时进冲突列表，勾选才替换', () => {
   expect(keys).toEqual(['coverPath']);
   expect(applyIncoming(current, VN, new Set()).coverPath).toBe('D:\\pics\\mine.jpg');
   expect(applyIncoming(current, VN, new Set(['coverPath'])).coverPath).toBe(
-    'D:\\data\\covers\\vndb\\cv75598.jpg'
+    'D:\\data\\images\\vndb\\cv75598.jpg'
   );
 });
 

@@ -6,7 +6,7 @@
   import { HOME_STATUS_KEYS, statusLabel } from '../lib/status.js';
   import { confirm } from '../lib/confirm.svelte.js';
   import { durationText } from '../lib/playtime.js';
-  import { coverSrc } from '../lib/cover-src.js';
+  import { imageSrc } from '../lib/image-src.js';
   import { getScrollViewport } from '../lib/scrollbars.js';
   import { initScrollDots } from '../lib/scroll-dots.svelte.js';
   import { captureHero } from '../lib/hero-transition.js';
@@ -135,7 +135,7 @@
   $effect(() => {
     for (const item of recent) {
       if (!item.cover_path || covers[item.id]) continue;
-      coverSrc(item.cover_path)
+      imageSrc(item.cover_path)
         .then((url) => {
           if (url) covers = { ...covers, [item.id]: url };
         })

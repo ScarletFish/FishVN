@@ -28,7 +28,7 @@ vi.mock('./env.js', () => ({
 /** cache 是模块级状态，每条用例重新 import 拿干净的一份 */
 async function load() {
   vi.resetModules();
-  return import('./cover-src.js');
+  return import('./image-src.js');
 }
 
 beforeEach(() => {
@@ -40,9 +40,9 @@ beforeEach(() => {
 });
 
 test('交给 convertFileSrc 的是缩图路径，不是原图路径', async () => {
-  const { coverSrc } = await load();
+  const { imageSrc } = await load();
 
-  const url = await coverSrc('D:\\pics\\mine.jpg');
+  const url = await imageSrc('D:\\pics\\mine.jpg');
 
   expect(thumbnail).toHaveBeenCalledWith('D:\\pics\\mine.jpg');
   expect(allowLocalFile).toHaveBeenCalledWith('D:\\pics\\mine.jpg.thumb.jpg');
@@ -50,29 +50,29 @@ test('交给 convertFileSrc 的是缩图路径，不是原图路径', async () =
 });
 
 test('第二次调用命中缓存，不再请求缩图', async () => {
-  const { coverSrc } = await load();
+  const { imageSrc } = await load();
 
-  const first = await coverSrc('p.jpg');
-  const second = await coverSrc('p.jpg');
+  const first = await imageSrc('p.jpg');
+  const second = await imageSrc('p.jpg');
 
   expect(second).toBe(first);
   expect(thumbnail).toHaveBeenCalledTimes(1);
 });
 
 test('同一路径并发调用只请求一次', async () => {
-  const { coverSrc } = await load();
+  const { imageSrc } = await load();
 
-  const [a, b] = await Promise.all([coverSrc('p.jpg'), coverSrc('p.jpg')]);
+  const [a, b] = await Promise.all([imageSrc('p.jpg'), imageSrc('p.jpg')]);
 
   expect(a).toBe(b);
   expect(thumbnail).toHaveBeenCalledTimes(1);
 });
 
 test('空路径不请求也不进缓存', async () => {
-  const { coverSrc } = await load();
+  const { imageSrc } = await load();
 
-  expect(await coverSrc('')).toBeNull();
-  expect(await coverSrc(null)).toBeNull();
+  expect(await imageSrc('')).toBeNull();
+  expect(await imageSrc(null)).toBeNull();
   expect(thumbnail).not.toHaveBeenCalled();
 });
 
@@ -87,9 +87,9 @@ test('全尺寸取图跳过缩图，直接放行原路径', async () => {
 });
 
 test('同一路径的缩图与全尺寸各走各的缓存', async () => {
-  const { coverSrc, fullSrc } = await load();
+  const { imageSrc, fullSrc } = await load();
 
-  const small = await coverSrc('p.jpg');
+  const small = await imageSrc('p.jpg');
   const full = await fullSrc('p.jpg');
 
   expect(small).toBe('asset://localhost/p.jpg.thumb.jpg');
@@ -99,9 +99,9 @@ test('同一路径的缩图与全尺寸各走各的缓存', async () => {
 
 test('浏览器模式缩图走 dev-http 文件路由，路径经 URL 编码且不申请 asset 授权', async () => {
   env.DEV_HTTP = true;
-  const { coverSrc } = await load();
+  const { imageSrc } = await load();
 
-  const url = await coverSrc('D:\\pics\\mine.jpg');
+  const url = await imageSrc('D:\\pics\\mine.jpg');
 
   expect(thumbnail).toHaveBeenCalledWith('D:\\pics\\mine.jpg');
   expect(allowLocalFile).not.toHaveBeenCalled();

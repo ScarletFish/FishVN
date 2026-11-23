@@ -23,7 +23,7 @@ function syncedRow() {
     height: 154,
     weight: 42,
     role: 'main',
-    image_path: 'data/covers/vndb/ch34.jpg',
+    image_path: 'data/images/vndb/ch34.jpg',
     description: '描述',
     traits: [{ id: 'i1', name: 'Long Hair', group_name: 'Hair' }],
     bust: 73,

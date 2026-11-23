@@ -4,7 +4,7 @@
   import { getLibraryTags } from '../../lib/library-tags.svelte.js';
   import { tagKey, tagLabel } from '../../lib/tag-label.svelte.js';
   import { tagCategory } from '../../lib/tag-order.svelte.js';
-  import { coverSrc } from '../../lib/cover-src.js';
+  import { imageSrc } from '../../lib/image-src.js';
   import { pickImage } from '../../lib/pick-path.js';
   import CoverFocalDialog from './CoverFocalDialog.svelte';
   import AmbienceField from './AmbienceField.svelte';
@@ -64,7 +64,7 @@
     coverUrl = null;
     if (!path) return;
     let live = true;
-    coverSrc(path)
+    imageSrc(path)
       .then((url) => {
         if (live) coverUrl = url;
       })

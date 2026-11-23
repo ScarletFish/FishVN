@@ -5,7 +5,7 @@
   import { staffDiff, staffGroupText, staffText } from '../lib/staff.js';
   import { charKey } from '../lib/char-merge.js';
   import { compactDuration } from '../lib/playtime.js';
-  import { coverSrc } from '../lib/cover-src.js';
+  import { imageSrc } from '../lib/image-src.js';
   import { panelScrollbars } from '../lib/scrollbars.js';
 
   let {
@@ -42,7 +42,7 @@
             continue;
           }
           try {
-            out.push(await coverSrc(p));
+            out.push(await imageSrc(p));
           } catch {
             out.push(null);
           }
@@ -61,7 +61,7 @@
     const paths = charRows.map((r) => [r.current?.image_path, r.incoming?.image_path]);
     let live = true;
     Promise.all(
-      paths.map((pair) => Promise.all(pair.map((path) => coverSrc(path).catch(() => null))))
+      paths.map((pair) => Promise.all(pair.map((path) => imageSrc(path).catch(() => null))))
     ).then((all) => {
       if (live) charThumbs = all;
     });

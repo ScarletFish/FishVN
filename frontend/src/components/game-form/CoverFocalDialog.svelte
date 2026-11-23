@@ -2,7 +2,7 @@
   import Modal from '../Modal.svelte';
   import ImageViewer from '../ImageViewer.svelte';
   import { t } from '../../lib/i18n.js';
-  import { coverSrc } from '../../lib/cover-src.js';
+  import { imageSrc } from '../../lib/image-src.js';
   import {
     COVER_ASPECT,
     clampFocal,
@@ -48,7 +48,7 @@
       return;
     }
     let live = true;
-    coverSrc(imagePath)
+    imageSrc(imagePath)
       .then((u) => {
         if (live) url = u;
       })

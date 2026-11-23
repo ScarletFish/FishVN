@@ -7,7 +7,7 @@
   import { t } from '../lib/i18n.js';
   import { durationText } from '../lib/playtime.js';
   import { formatDateTime } from '../lib/format.js';
-  import { coverSrc, fullSrc } from '../lib/cover-src.js';
+  import { imageSrc, fullSrc } from '../lib/image-src.js';
   import { SHOWCASE_ASPECT } from '../lib/cover-focal.js';
   import { captureHero } from '../lib/hero-transition.js';
   import { shouldReduceMotion } from '../lib/motion.js';
@@ -42,7 +42,7 @@
 
   function resolveUrl(desc) {
     if (!desc?.path) return Promise.resolve(null);
-    return desc.mode === 'clear' ? fullSrc(desc.path) : coverSrc(desc.path);
+    return desc.mode === 'clear' ? fullSrc(desc.path) : imageSrc(desc.path);
   }
 
   function decode(url) {
@@ -222,7 +222,7 @@
     for (const item of items) {
       const path = String(item.cover_path ?? '').trim();
       if (!path || covers[item.id]) continue;
-      coverSrc(path)
+      imageSrc(path)
         .then((url) => {
           if (url) covers = { ...covers, [item.id]: url };
         })

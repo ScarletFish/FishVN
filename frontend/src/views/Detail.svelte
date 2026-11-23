@@ -3,7 +3,7 @@
   import { tick, onMount } from 'svelte';
   import { api } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
-  import { coverSrc, fullSrc } from '../lib/cover-src.js';
+  import { imageSrc, fullSrc } from '../lib/image-src.js';
   import { joinLaunchPath } from '../lib/installations.js';
   import { bbcodeParagraphs } from '../lib/vn-merge.js';
   import { openExternal } from '../lib/open-external.js';
@@ -460,7 +460,7 @@
     coverUrl = null;
     if (!path) return;
     let live = true;
-    coverSrc(path)
+    imageSrc(path)
       .then((url) => {
         if (live) coverUrl = url;
       })
@@ -485,7 +485,7 @@
       return;
     }
     let live = true;
-    (mode === 'clear' ? fullSrc(source) : coverSrc(source))
+    (mode === 'clear' ? fullSrc(source) : imageSrc(source))
       .then((url) => {
         if (live) {
           ambienceLoaded = false;

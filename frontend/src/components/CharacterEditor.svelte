@@ -6,7 +6,7 @@
   import { initScrollDots } from '../lib/scroll-dots.svelte.js';
   import { panelScrollbars } from '../lib/scrollbars.js';
   import { shouldReduceMotion } from '../lib/motion.js';
-  import { coverSrc } from '../lib/cover-src.js';
+  import { imageSrc } from '../lib/image-src.js';
   import { pickImage } from '../lib/pick-path.js';
   import {
     blankCharacter,
@@ -148,7 +148,7 @@
     for (const character of characters) {
       const path = character.imagePath.trim();
       if (!path || artUrls[path]) continue;
-      coverSrc(path)
+      imageSrc(path)
         .then((url) => {
           if (live) artUrls = { ...artUrls, [path]: url };
         })

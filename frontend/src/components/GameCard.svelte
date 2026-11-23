@@ -1,7 +1,7 @@
 <script>
   import { t } from '../lib/i18n.js';
   import Menu from './Menu.svelte';
-  import { coverSrc } from '../lib/cover-src.js';
+  import { imageSrc } from '../lib/image-src.js';
   import { formatScoreShort } from '../lib/format.js';
 
   let { item, onopen, onedit, ondelet } = $props();
@@ -18,7 +18,7 @@
     coverUrl = null;
     if (!path) return;
     let live = true;
-    coverSrc(path)
+    imageSrc(path)
       .then((url) => {
         if (live) coverUrl = url;
       })

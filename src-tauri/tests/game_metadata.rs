@@ -443,7 +443,7 @@ fn 换封面时焦点重置为居中() {
         &db,
         &id,
         &MetadataPatch {
-            image_path: Some(Some("/covers/a.jpg".into())),
+            image_path: Some(Some("/images/a.jpg".into())),
             cover_focal_x: Some(Some(80)),
             cover_focal_y: Some(Some(20)),
             ..Default::default()
@@ -456,7 +456,7 @@ fn 换封面时焦点重置为居中() {
         &db,
         &id,
         &MetadataPatch {
-            image_path: Some(Some("/covers/b.jpg".into())),
+            image_path: Some(Some("/images/b.jpg".into())),
             cover_focal_x: Some(Some(10)),
             cover_focal_y: Some(Some(90)),
             ..Default::default()
@@ -627,7 +627,7 @@ fn 不换封面只调焦点正常生效() {
         &db,
         &id,
         &MetadataPatch {
-            image_path: Some(Some("/covers/a.jpg".into())),
+            image_path: Some(Some("/images/a.jpg".into())),
             ..Default::default()
         },
         None,
@@ -646,7 +646,7 @@ fn 不换封面只调焦点正常生效() {
     )
     .unwrap();
 
-    assert_eq!(stored.image_path.as_deref(), Some("/covers/a.jpg"));
+    assert_eq!(stored.image_path.as_deref(), Some("/images/a.jpg"));
     assert_eq!(
         (stored.cover_focal_x, stored.cover_focal_y),
         (Some(80), Some(20))
@@ -750,7 +750,7 @@ fn 导入多张图其中一张失败时不留已复制的文件() {
     };
     assert!(metadata::upsert(&db, &id, &patch, Some(dir.path())).is_err());
 
-    let source = dir.path().join("covers").join(&id).join("source");
+    let source = dir.path().join("images").join(&id).join("source");
     let leftover: Vec<_> = std::fs::read_dir(&source)
         .map(|entries| entries.flatten().collect())
         .unwrap_or_default();

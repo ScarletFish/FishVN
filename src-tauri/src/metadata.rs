@@ -147,41 +147,15 @@ fn import_images(
     data_dir: &Path,
     copied: &mut Vec<PathBuf>,
 ) -> Result<()> {
-    let dir = data_dir.join("covers").join(game_id).join("source");
     for field in [&mut patch.image_path, &mut patch.ambience_path] {
         let Some(raw) = field.as_ref().and_then(|v| v.as_ref()) else {
             continue;
         };
-        let path = Path::new(raw.trim());
-        if path.as_os_str().is_empty() || path.starts_with(&dir) {
+        if raw.trim().is_empty() {
             continue;
         }
-        if !path.is_file() {
-            return Err(AppError::BadRequest(format!("图片文件不存在：{}", path.display())));
-        }
-        std::fs::create_dir_all(&dir)?;
-        let name = path.file_name().ok_or_else(|| AppError::BadRequest("图片路径无效".into()))?;
-        let mut target = dir.join(name);
-        if target != path && target.exists() {
-            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-            let ext = path.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
-            let mut n = 2;
-            loop {
-                let candidate = if ext.is_empty() {
-                    dir.join(format!("{stem}-{n}"))
-                } else {
-                    dir.join(format!("{stem}-{n}.{ext}"))
-                };
-                if !candidate.exists() {
-                    target = candidate;
-                    break;
-                }
-                n += 1;
-            }
-        }
-        std::fs::copy(path, &target)?;
-        copied.push(target.clone());
-        *field = Some(Some(target.to_string_lossy().into_owned()));
+        let stored = crate::images::import(raw, game_id, data_dir, copied)?;
+        *field = Some(Some(stored));
     }
     Ok(())
 }

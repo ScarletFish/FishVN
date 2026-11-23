@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
@@ -200,6 +201,40 @@ pub fn merge_missing(
     }
     tx.commit()?;
     Ok(missing.len())
+}
+
+pub fn replace_all_with_images(
+    conn: &Connection,
+    game_id: &str,
+    characters: &[GameCharacter],
+    data_dir: &Path,
+) -> Result<Vec<GameCharacter>> {
+    let mut normalized = characters.to_vec();
+    let mut copied = Vec::new();
+    let written = (|| -> Result<Vec<GameCharacter>> {
+        for entry in &mut normalized {
+            let Some(raw) = entry.image_path.as_deref().map(str::trim) else {
+                continue;
+            };
+            if raw.is_empty() {
+                continue;
+            }
+            entry.image_path = Some(crate::images::import(
+                raw, game_id, data_dir, &mut copied,
+            )?);
+        }
+        replace_all(conn, game_id, &normalized)
+    })();
+
+    match written {
+        Ok(rows) => Ok(rows),
+        Err(e) => {
+            for path in &copied {
+                let _ = std::fs::remove_file(path);
+            }
+            Err(e)
+        }
+    }
 }
 
 pub fn replace_all(

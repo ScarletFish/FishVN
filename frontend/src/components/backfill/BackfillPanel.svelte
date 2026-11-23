@@ -7,7 +7,7 @@
   import { createVnMergeFlow } from '../../lib/vn-merge-flow.svelte.js';
   import { buildMetadataPatch } from '../../lib/form-metadata.js';
   import { BANNER_FOCAL } from '../../lib/cover-focal.js';
-  import { coverSrc } from '../../lib/cover-src.js';
+  import { imageSrc } from '../../lib/image-src.js';
   import { openExternal } from '../../lib/open-external.js';
   import { confirm } from '../../lib/confirm.svelte.js';
   import Seg from '../Seg.svelte';
@@ -50,7 +50,7 @@
     cover = null;
     if (!path) return;
     let alive = true;
-    coverSrc(path)
+    imageSrc(path)
       .then((url) => {
         if (alive) cover = url;
       })

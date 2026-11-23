@@ -30,7 +30,7 @@ src-tauri/
 ├── backfill.rs      # 资料补全（批量拉 VNDB 元数据填空白列）
 ├── backup.rs        # 整库备份、列表、还原与删除（data/backups/，VACUUM INTO 备库）
 ├── tasks.rs         # 长任务进度事件与取消
-├── thumbs.rs        # 封面派生图与缓存
+├── thumbs.rs        # 图片派生图与缓存
 ├── vndb/            # VNDB 上游客户端（入口 + client/dto/characters/images）
 ├── devhttp.rs       # 开发期 HTTP 通道（commands 的镜像，仅 debug 构建）
 └── fsinfo.rs        # 目录遍历
@@ -42,7 +42,7 @@ src-tauri/
 |---|---|
 | `vndb/` | [vndb-api.md](./vndb-api.md)：上游字段形状、过滤与限流、图片编号 |
 | `db.rs` / `types.rs` | 本文「数据模型」 |
-| `thumbs.rs` / 前端 `cover-src.js` | 本文「封面派生图」与「本地封面授权」 |
+| `thumbs.rs` / 前端 `image-src.js` | 本文「图片派生图」与「本地图片授权」 |
 | `sessions.rs` / 启动与计时 | 本文「启动与游玩记录」 |
 | `game_control.rs` / `audio.rs` / 热键与静音 | 本文「全局热键与静音」+ [settings.md](./settings.md)「快捷键分区的例外」 |
 | `sync.rs` / 账户同步 | 本文「外部数据同步：计划-应用两段式」与 [vndb-sync.md](./vndb-sync.md) |
@@ -186,7 +186,7 @@ snake_case，裸 HTTP 没有这层转换。前端日志命令（`log_frontend`�
 
 `GET /file?path=<本地路径>` 是唯一的非命令路由，直接回传本地图片字节并按扩展名设
 Content-Type，供浏览器模式渲染封面。它不经 `Json` 包装，因此不进 `COMMANDS` 清单，也不受
-parity 测试约束；`cover-src.js` 在 `DEV_HTTP` 下走这条路由，Tauri 模式仍走 asset 协议。
+parity 测试约束；`image-src.js` 在 `DEV_HTTP` 下走这条路由，Tauri 模式仍走 asset 协议。
 
 ### 日志
 
@@ -282,7 +282,7 @@ parity 测试约束；`cover-src.js` 在 `DEV_HTTP` 下走这条路由，Tauri �
 两份清单都不收。`image` crate 关掉 default-features、只开这四种 —— 默认档会把 avif（libdav1d）
 与 exr/rayon/rav1e 那套拖进来。改一边就同步改另一边——没有构建检查兜底。
 
-封面从 `t.vndb.org` 拉取，落盘到 `covers/<game_id>/source/<cv 或 ch 编号>.jpg`：图片按所属作品分目录，同一 VNDB 角色出现在多部作品时各存一份。判重按 VNDB 编号扫各游戏 `source/`——已有就复制到目标游戏目录，没有才下载，避免同一张图重复联网。
+图片从 `t.vndb.org` 拉取，落盘到 `images/<game_id>/source/<cv 或 ch 编号>.jpg`：图片按所属作品分目录，同一 VNDB 角色出现在多部作品时各存一份。判重按 VNDB 编号扫各游戏 `source/`——已有就复制到目标游戏目录，没有才下载，避免同一张图重复联网。
 网络读体中断时按 3 次退避重试（300ms 递增），仍失败才放弃该封面；HTTP 非 2xx 直接放弃、不重试。
 失败不写文件（没有半张图留盘），下次拉取元数据——表单里选中搜索结果即拉取，或批量补全——会重下
 该封面；单张失败只报错，不让整次同步失败。读超时与封面体积的约束见 [vndb-api.md](./vndb-api.md)
@@ -294,27 +294,28 @@ parity 测试约束；`cover-src.js` 在 `DEV_HTTP` 下走这条路由，Tauri �
 `allow-write-text`。前端统一经 `lib/clipboard.js` 调用，不直接用 `navigator.clipboard`：后者依赖
 secure context，读权限在 WebView2 下也拿不到。
 
-### 本地封面授权
+### 本地图片授权
 
-渲染本地封面走 asset 协议，scope 之外的路径不放行就拿到 403 空响应。dialog 插件只放行
+渲染本地图片走 asset 协议，scope 之外的路径不放行就拿到 403 空响应。dialog 插件只放行
 `fs_scope`，不碰 asset 协议，所以渲染之前必须补一次授权。
 
 授权只活在本次进程，重启后靠 `tauri.conf.json` 的 `assetProtocol.scope` 兜底 —— 但它只覆盖
 `$HOME/**/*`：打包后数据目录在 `app_data_dir()`、落在覆盖内；开发期数据目录在仓库 `data/`，
 scope 够不着，必须走 `allow_local_file`。
 
-### 封面派生图
+### 图片派生图
 
 长边 560 = `--card-w`（277px）的 2 倍，覆盖 200% 缩放屏；再大只是白 decode。
 
 缓存内容寻址：路径、size、mtime 变了就是新 key，旧缓存自然失效，不必显式删。mtime 哈希到
 纳秒；size 一并参与哈希，兜底 mtime 精度粗的文件系统。
 
-缩图落在源图所属游戏的 `thumbs/` 下（库外源图落公共 `covers/thumbs/`），与 `source/` 同级。
-用户经表单选的本地图在保存时由 `metadata::upsert` 复制进该游戏 `source/` 并改写路径，图片缺失
-则整个保存失败、不落库；删游戏勾选「同时删除封面与立绘」时删整个 `covers/<game_id>/` 目录。
+缩图落在源图所属游戏的 `thumbs/` 下（库外源图落公共 `images/thumbs/`），与 `source/` 同级。
+用户经表单选的本地图在保存时由 `metadata::upsert` 复制进该游戏 `source/` 并改写路径，角色立绘
+经 `save_game_characters` 走同一套归一化；图片缺失则整个保存失败、不落库；删游戏勾选
+「同时删除封面与立绘」时删整个 `images/<game_id>/` 目录。
 
-目录结构由 `scripts/migrate_covers.py` 一次性迁移：按 `image_path` 搬文件、改写数据库路径，
+目录结构由 `scripts/migrate_images.py` 一次性迁移：按 `image_path` 搬文件、改写数据库路径，
 缩图不搬（旧 key 自然作废），旧集中池留作回滚点。
 
 ### 封面展示焦点

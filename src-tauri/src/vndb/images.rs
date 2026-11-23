@@ -122,7 +122,7 @@ pub(super) async fn fetch_image(
         return Ok(None);
     }
 
-    let dir = data_dir.join("covers").join(game_id).join("source");
+    let dir = data_dir.join("images").join(game_id).join("source");
     let dst = dir.join(format!("{id}.jpg"));
     if dst.is_file() {
         return Ok(Some(dst.to_string_lossy().into_owned()));
@@ -440,7 +440,7 @@ mod tests {
         let base = serve(app).await;
         let dir = tempfile::tempdir().unwrap();
 
-        let existing_dir = dir.path().join("covers").join("游戏甲").join("source");
+        let existing_dir = dir.path().join("images").join("游戏甲").join("source");
         std::fs::create_dir_all(&existing_dir).unwrap();
         std::fs::write(existing_dir.join("cv9.jpg"), vec![9u8; 8]).unwrap();
 

@@ -11,7 +11,7 @@ use fishvn::vndb::VnSync;
 fn full_meta_patch() -> MetadataPatch {
     MetadataPatch {
         description: Some(Some("简介齐全".into())),
-        image_path: Some(Some("/covers/x.jpg".into())),
+        image_path: Some(Some("/images/x.jpg".into())),
         ..Default::default()
     }
 }
@@ -50,7 +50,7 @@ fn 扫描只收还没有元数据行的作品() {
         &db,
         &partial,
         &MetadataPatch {
-            image_path: Some(Some("/covers/a.jpg".into())),
+            image_path: Some(Some("/images/a.jpg".into())),
             ..Default::default()
         },
         None,

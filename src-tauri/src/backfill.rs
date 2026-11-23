@@ -1186,7 +1186,7 @@ mod tests {
             image: Some(VnImage {
                 id: Some("cv1".into()),
                 url: None,
-                local_path: Some("/covers/v1.jpg".into()),
+                local_path: Some("/images/v1.jpg".into()),
                 ..VnImage::default()
             }),
             tags: Some(vec![VnTag {
@@ -1281,7 +1281,7 @@ mod tests {
                 "[spoiler]剧透[/spoiler]正文 [url=https://x.com]链接[/url] [b]粗体[/b]".into()
             ))
         );
-        assert_eq!(patch.image_path, Some(Some("/covers/v1.jpg".into())));
+        assert_eq!(patch.image_path, Some(Some("/images/v1.jpg".into())));
         assert!(patch.titles.as_ref().unwrap().is_some());
         assert!(patch.tags.as_ref().unwrap().is_some());
         assert!(patch.developers.as_ref().unwrap().is_some());
@@ -1294,7 +1294,7 @@ mod tests {
             game_id: "g1".into(),
             alias: Some("用户自己起的别名".into()),
             description: Some("用户自己写的简介".into()),
-            image_path: Some("/covers/local.jpg".into()),
+            image_path: Some("/images/local.jpg".into()),
             rating: Some(90.0),
             titles: Some(vec![]),
             ..GameMetadata::default()
@@ -1318,7 +1318,7 @@ mod tests {
             votecount: Some(100),
             length_minutes: Some(300),
             description: Some("简介".into()),
-            image_path: Some("/covers/x.jpg".into()),
+            image_path: Some("/images/x.jpg".into()),
             titles: Some(vec![LocalizedTitle {
                 lang: "zh-Hans".into(),
                 title: "命运之夜".into(),

@@ -26,7 +26,7 @@ function load(key, produce) {
   return job;
 }
 
-export function coverSrc(path) {
+export function imageSrc(path) {
   if (!path) return Promise.resolve(null);
 
   return load(path, () =>

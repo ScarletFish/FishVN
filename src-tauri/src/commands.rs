@@ -189,7 +189,7 @@ pub fn delete_game_with_files(
     data_dir: &Path,
 ) -> Result<()> {
     if remove_files {
-        let dir = data_dir.join("covers").join(id);
+        let dir = data_dir.join("images").join(id);
         if dir.is_dir() {
             std::fs::remove_dir_all(&dir)?;
         }
@@ -329,12 +329,14 @@ pub fn update_game_metadata(
 
 #[tauri::command]
 pub fn save_game_characters(
+    app: tauri::AppHandle,
     shared: Shared<'_>,
     id: String,
     characters: Vec<GameCharacter>,
 ) -> Result<Vec<GameCharacter>> {
+    let dir = data_dir_or_err(&app)?;
     traced("save_game_characters", || {
-        characters::replace_all(&*lock(&shared)?, &id, &characters)
+        characters::replace_all_with_images(&*lock(&shared)?, &id, &characters, &dir)
     })
 }
 
