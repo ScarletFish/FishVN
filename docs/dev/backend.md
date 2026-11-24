@@ -20,6 +20,8 @@ src-tauri/
 ├── characters.rs    # 角色与声优（集合，整包替换）
 ├── installations.rs # 本地目录
 ├── sessions.rs      # 启动与游玩记录（作业 + 计时回路 + 失焦静音挂接）
+├── screenshots.rs   # 客户区屏幕抓取与时间命名、按作品名归档
+├── capture_dock.rs  # 截图条窗口跟随与会话联动
 ├── game_control.rs  # 全局热键注册与全部窗口最小化
 ├── audio.rs         # WASAPI 按 PID 静音 / 恢复（记住原状态）
 ├── dashboard.rs     # 首页统计与库内标签
@@ -44,6 +46,7 @@ src-tauri/
 | `db.rs` / `types.rs` | 本文「数据模型」 |
 | `thumbs.rs` / 前端 `image-src.js` | 本文「图片派生图」与「本地图片授权」 |
 | `sessions.rs` / 启动与计时 | 本文「启动与游玩记录」 |
+| `screenshots.rs` / `capture_dock.rs` / 截图 | 本文「截图与截图条」+ [settings.md](./settings.md)「新增一个设置项」（两个配置字段的落点） |
 | `game_control.rs` / `audio.rs` / 热键与静音 | 本文「全局热键与静音」+ [settings.md](./settings.md)「快捷键分区的例外」 |
 | `sync.rs` / 账户同步 | 本文「外部数据同步：计划-应用两段式」与 [vndb-sync.md](./vndb-sync.md) |
 | `tasks.rs` / 长任务 | 本文「任务事件」 |
@@ -125,6 +128,17 @@ devhttp 的 parity 测试会比对 `COMMANDS` 与 `commands.rs` 声明的命令�
 - **失焦静音**用 WASAPI 按 PID：`CoCreateInstance` 建 `IMMDeviceEnumerator` → 默认渲染端 → `Activate::<IAudioSessionManager2>` → 枚举会话比 `GetProcessId` → `ISimpleAudioVolume::SetMute`。静音前记原状态到 `audio::ORIGINALS`，恢复时还原原状态（用户自己静音过的不会被取消）。挂点在 `sessions.rs::watch` 的 `in_front` 翻转：失焦时用 `JobObjectBasicProcessIdList` 枚举 job 内所有 PID 静音（覆盖启动器拉起本体），获焦与会话结束各恢复一次。Magpie 旁路进程不在 job 内、无音频会话，不参与。
 - 每线程 COM 要 `CoInitializeEx(COINIT_APARTMENTTHREADED)` 并在退出时 `CoUninitialize`，用 RAII guard 管；`ISimpleAudioVolume::SetMute` 第二参是裸指针，传 `null`。
 - `MMDeviceEnumerator` 的 CLSID 是 `{BCDE0395-E52F-467C-8E3D-C4579291692E}`（末位 `2E`），写错一位 `CoCreateInstance` 就报 `REGDB_E_CLASSNOTREG (0x80040154)`，症状是"静音失败"且完全没有声音变化——`audio.rs` 有测试钉死这个 GUID。另外 `JobObjectBasicProcessIdList` 查询前**必须**把 `NumberOfAssignedProcesses` 设为 buffer 容量，否则枚举不到任何 PID（静音同样静默失效）。这两处都加过日志：失焦时打印枚举到的 PID、静音时打印匹配的会话数，排查先看这两条。
+
+### 截图与截图条
+
+截图走屏幕 DC `BitBlt`：Magpie 放大后 `PrintWindow` 返回全黑，屏幕抓拿到的是放大后的最终画面，这是选它的实测依据。范围是游戏**客户区**矩形（`GetClientRect` + `ClientToScreen`），不是含不可见边框的 `GetWindowRect`——后者会把窗口外侧和截图条之间那圈间隙截进去。Magpie 模式下改抓缩放窗口的 Dest 属性，它本身已是画面区。
+
+归档落在 `screenshot_dir / sanitize_name(games.name) / 时间戳.png`，同秒冲突加 `-2`、`-3`；名字取库内作品名而不是进程名，是本功能与通用截图软件的结构性差异。
+
+- `capture_dock.rs` 常驻一条跟随线程，位置变化由 `SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE)` 事件驱动，不写死刷新率，60/144/240Hz 自动跟手；焦点与失焦隐藏仍在低频轮询里兜底。用一次原生 `SetWindowPos` 合并定位、定尺寸与置顶，位置没变就跳过，不与 Magpie 抢 Z 序。
+- 截图条窗口设 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`：可点击但不夺前台，前台游玩计时与失焦静音不受影响。主题模式与强调色在窗口创建时从配置同步，运行中靠 `theme-changed` 事件跨窗口更新。
+- 会话结束时 `Job` 完成端口投递 `ACTIVE_PROCESS_ZERO`（消息码 4，权威值见 Windows SDK `winnt.h`），watch 线程据此立即隐藏截图条；事件只是提前唤醒，退出判定仍走 `active_processes()` 复核并保留 3 拍防抖，启动器拉起本体的短暂归零不会误结算。
+- 窗口的显示/隐藏与事件监听要走 Tauri 窗口 API，对应的 label 必须写进 `capabilities/default.json` 的 `windows` 数组；漏配时 `show` 与 `listen` 被 capability 拒绝，窗口会以未移除的启动页背景白屏。
 
 ### 任务事件
 
