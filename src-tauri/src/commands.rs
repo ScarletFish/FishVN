@@ -310,6 +310,36 @@ pub fn game_play_log(shared: Shared<'_>, id: String) -> Result<GamePlayLog> {
 }
 
 #[tauri::command]
+pub fn capture_screenshot(game_name: String) -> Result<String> {
+    traced("capture_screenshot", || {
+        let config = settings::current();
+        let root = config
+            .screenshot_dir
+            .as_deref()
+            .map(Path::new)
+            .ok_or_else(|| AppError::BadRequest("还没设置截图目录".into()))?;
+        let rect = crate::capture_dock::capture_rect()
+            .or_else(|| crate::capture_dock::game_hwnd().and_then(crate::screenshots::client_rect))
+            .ok_or_else(|| AppError::BadRequest("游戏窗口还没准备好，稍后再试".into()))?;
+        let path = crate::screenshots::capture(root, &game_name, rect)?;
+        Ok(path.to_string_lossy().into_owned())
+    })
+}
+
+#[tauri::command]
+pub fn open_screenshot_dir(game_name: String) -> Result<()> {
+    traced("open_screenshot_dir", || {
+        let config = settings::current();
+        let root = config
+            .screenshot_dir
+            .as_deref()
+            .map(Path::new)
+            .ok_or_else(|| AppError::BadRequest("还没设置截图目录".into()))?;
+        crate::screenshots::open_dir(root, &game_name)
+    })
+}
+
+#[tauri::command]
 pub fn get_game_metadata(shared: Shared<'_>, id: String) -> Result<Option<GameMetadata>> {
     metadata::get(&*lock(&shared)?, &id)
 }

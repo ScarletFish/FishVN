@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use rusqlite::{params, Connection, OptionalExtension};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, DuplicateHandle, HANDLE, LPARAM, WPARAM, DUPLICATE_SAME_ACCESS,
+    CloseHandle, DuplicateHandle, HANDLE, HWND, LPARAM, WPARAM, DUPLICATE_SAME_ACCESS,
 };
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectBasicAccountingInformation,
@@ -34,6 +34,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_log::log;
 
 const TICK: Duration = Duration::from_millis(1000);
+const EXIT_PROBE: Duration = Duration::from_millis(100);
 const SETTLE_TICKS: u32 = 3;
 const HEARTBEAT_TICKS: u32 = 30;
 
@@ -49,6 +50,7 @@ const COLUMNS: &str = "id, game_id, installation_id, started_at, last_seen_at, e
 #[derive(Clone, serde::Serialize)]
 struct SessionStarted {
     game_id: String,
+    game_name: String,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -57,9 +59,48 @@ struct SessionEnded {
     seconds: i64,
 }
 
-struct Job(HANDLE);
+pub(crate) struct Job(HANDLE);
 
 unsafe impl Send for Job {}
+
+pub struct JobHandle(HANDLE);
+
+unsafe impl Send for JobHandle {}
+
+impl JobHandle {
+    fn new(handle: HANDLE) -> Self {
+        Self(handle)
+    }
+
+    pub fn raw(&self) -> HANDLE {
+        self.0
+    }
+}
+
+impl Drop for JobHandle {
+    fn drop(&mut self) {
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+pub(crate) fn duplicated_job(job: &Job) -> Result<JobHandle> {
+    job.duplicate().map(JobHandle::new)
+}
+
+pub fn foreground_hwnd() -> Option<HWND> {
+    let hwnd = unsafe { GetForegroundWindow() };
+    (!hwnd.0.is_null()).then_some(hwnd)
+}
+
+pub fn hwnd_pid(hwnd: HWND) -> u32 {
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    pid
+}
+
+pub fn pid_is_game(pid: u32, job: HANDLE) -> bool {
+    pid != 0 && (pid_in_job(pid, job) || is_magpie_process(pid))
+}
 
 struct SendHandle(HANDLE);
 
@@ -154,7 +195,7 @@ impl Drop for Job {
 
 pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHandle>) -> Result<PlaySession> {
     let conn = lock(&shared)?;
-    games::get_game(&conn, game_id)?;
+    let game_name = games::get_game(&conn, game_id)?.name;
     if active(&conn, game_id)?.is_some() {
         return Err(AppError::BadRequest("这个游戏已经在游玩中".into()));
     }
@@ -228,9 +269,16 @@ pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHand
     )?;
     drop(conn);
 
+    if config.screenshot_dock && config.screenshot_dir.is_some() {
+        if let (Some(app), Ok(job_handle)) = (&app, duplicated_job(&job)) {
+            crate::capture_dock::start(app.clone(), game_name.clone(), job_handle);
+        }
+    }
+
     let watch_id = session.id.clone();
     let watch_game = game_id.to_owned();
-    thread::spawn(move || watch(job, shared, watch_id, watch_game, started_at, app));
+    let watch_name = game_name.clone();
+    thread::spawn(move || watch(job, shared, watch_id, watch_game, watch_name, started_at, app));
     if let (Some(path), Some(magpie_job)) = (magpie_path, magpie_job) {
         thread::spawn(move || trigger_magpie(&path, magpie_job, magpie_mode));
     }
@@ -297,6 +345,7 @@ fn watch(
     shared: Arc<Mutex<Connection>>,
     session_id: String,
     game_id: String,
+    game_name: String,
     started_at: i64,
     app: Option<AppHandle>,
 ) {
@@ -309,7 +358,16 @@ fn watch(
     let mut muted = false;
 
     loop {
-        thread::sleep(TICK);
+        let mut probe = Duration::ZERO;
+        while probe < TICK {
+            thread::sleep(EXIT_PROBE);
+            probe += EXIT_PROBE;
+            if job.active_processes() == 0 {
+                if let Some(app) = &app {
+                    crate::capture_dock::hide_now(app);
+                }
+            }
+        }
         if job.active_processes() == 0 {
             idle += 1;
             if idle >= SETTLE_TICKS {
@@ -349,13 +407,20 @@ fn watch(
             confirmed = true;
             mark_playing(&shared, &game_id);
             if let Some(app) = &app {
-                let _ = app.emit("session-started", SessionStarted { game_id: game_id.clone() });
+                let _ = app.emit(
+                    "session-started",
+                    SessionStarted {
+                        game_id: game_id.clone(),
+                        game_name: game_name.clone(),
+                    },
+                );
             }
         }
     }
     if muted {
         crate::audio::restore_all();
     }
+    crate::capture_dock::stop();
     store(&shared, &session_id, alive_at, foreground, Some(alive_at));
     if let Ok(conn) = shared.lock() {
         let config = settings::current();

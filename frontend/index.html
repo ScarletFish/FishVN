@@ -123,6 +123,10 @@
     </div>
     <script>
       (() => {
+        if (new URLSearchParams(location.search).get('window') === 'capture-bar') {
+          document.getElementById('splash')?.remove();
+          return;
+        }
         // sessionStorage 跨 F5 存活、冷启动为空：先读后写，刷新时不再调 show、不记启动计时。
         const BOOT_KEY = 'fishvn:booted';
         const reloaded = sessionStorage.getItem(BOOT_KEY) !== null;

@@ -180,11 +180,13 @@ config_fields! {
         backup_retention_days: Option<u64> = None,
         hotkey_binding: Option<String> = Some(DEFAULT_HOTKEY_BINDING.to_owned()),
         mute_on_blur: bool = false,
+        screenshot_dock: bool = true,
     }
     unmerged {
         vndb_token_obf: Option<String> = None,
         magpie_path: Option<String> = None,
         le_path: Option<String> = None,
+        screenshot_dir: Option<String> = None,
     }
 }
 
@@ -214,6 +216,8 @@ pub struct ConfigPatch {
     #[serde(default, deserialize_with = "double_option")]
     pub hotkey_binding: Option<Option<String>>,
     pub mute_on_blur: Option<bool>,
+    pub screenshot_dock: Option<bool>,
+    pub screenshot_dir: Option<String>,
 }
 
 fn double_option<'de, D, T>(de: D) -> std::result::Result<Option<Option<T>>, D::Error>
@@ -248,6 +252,8 @@ pub struct ConfigView {
     pub backup_retention_days: Option<u64>,
     pub hotkey_binding: Option<String>,
     pub mute_on_blur: bool,
+    pub screenshot_dock: bool,
+    pub screenshot_dir: Option<String>,
 }
 
 impl From<&AppConfig> for ConfigView {
@@ -275,6 +281,8 @@ impl From<&AppConfig> for ConfigView {
             backup_retention_days: config.backup_retention_days,
             hotkey_binding: config.hotkey_binding.clone(),
             mute_on_blur: config.mute_on_blur,
+            screenshot_dock: config.screenshot_dock,
+            screenshot_dir: config.screenshot_dir.clone(),
         }
     }
 }
@@ -320,6 +328,7 @@ pub fn patch(dir: &Path, patch: ConfigPatch) -> Result<AppConfig> {
     let token = patch.vndb_token.as_deref().map(obfuscate_token);
     let magpie = patch.magpie_path.as_deref().map(clean_tool_path);
     let le = patch.le_path.as_deref().map(clean_tool_path);
+    let shot_dir = patch.screenshot_dir.as_deref().map(clean_tool_path);
     config.merge(patch);
     if let Some(token) = token {
         config.vndb_token_obf = token;
@@ -329,6 +338,9 @@ pub fn patch(dir: &Path, patch: ConfigPatch) -> Result<AppConfig> {
     }
     if let Some(le) = le {
         config.le_path = le;
+    }
+    if let Some(shot_dir) = shot_dir {
+        config.screenshot_dir = shot_dir;
     }
     update(dir, config)?;
     Ok(current())

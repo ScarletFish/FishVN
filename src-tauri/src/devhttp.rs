@@ -326,6 +326,18 @@ handler!(game_play_log, |c, a| {
 async fn launch_game(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
     finish(sessions::launch(dev.conn.clone(), a.id()?, Some(dev.app.clone())))
 }
+async fn capture_screenshot(AxumState(_dev): AxumState<Dev>, Json(_a): Json<Args>) -> Reply {
+    Err(Fail(
+        StatusCode::BAD_REQUEST,
+        "截图仅在桌面端可用".into(),
+    ))
+}
+async fn open_screenshot_dir(AxumState(_dev): AxumState<Dev>, Json(_a): Json<Args>) -> Reply {
+    Err(Fail(
+        StatusCode::BAD_REQUEST,
+        "截图仅在桌面端可用".into(),
+    ))
+}
 
 async fn search_vndb(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
     let keyword = match a.keyword().and_then(vndb::validate_keyword) {
@@ -794,6 +806,8 @@ pub fn router(dev: Dev) -> Router {
         .route("/launch_game", post(launch_game))
         .route("/list_active_sessions", post(list_active_sessions))
         .route("/game_play_log", post(game_play_log))
+        .route("/capture_screenshot", post(capture_screenshot))
+        .route("/open_screenshot_dir", post(open_screenshot_dir))
         .route("/get_game_metadata", post(get_game_metadata))
         .route("/update_game_metadata", post(update_game_metadata))
         .route("/list_game_characters", post(list_game_characters))
@@ -868,6 +882,8 @@ pub const COMMANDS: &[&str] = &[
     "launch_game",
     "list_active_sessions",
     "game_play_log",
+    "capture_screenshot",
+    "open_screenshot_dir",
     "get_game_metadata",
     "update_game_metadata",
     "list_game_characters",

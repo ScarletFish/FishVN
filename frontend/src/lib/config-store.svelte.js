@@ -30,6 +30,8 @@ function emptyConfig() {
     backup_retention_days: null,
     hotkey_binding: 'Ctrl+Alt+Z',
     mute_on_blur: false,
+    screenshot_dock: true,
+    screenshot_dir: '',
   };
 }
 
@@ -65,6 +67,8 @@ function normalize(raw) {
     backup_retention_days: raw.backup_retention_days ?? null,
     hotkey_binding: typeof raw.hotkey_binding === 'string' ? raw.hotkey_binding : 'Ctrl+Alt+Z',
     mute_on_blur: raw.mute_on_blur === true,
+    screenshot_dock: raw.screenshot_dock !== false,
+    screenshot_dir: typeof raw.screenshot_dir === 'string' ? raw.screenshot_dir : '',
   };
 }
 

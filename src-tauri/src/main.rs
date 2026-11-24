@@ -110,6 +110,7 @@ fn main() {
             }));
             let dir = fishvn::data_dir(app.handle())?;
             fishvn::settings::init(&dir);
+            let _ = fishvn::capture_dock::init(app.handle());
             let main_window = app.get_webview_window("main");
             let dark = match fishvn::settings::current().theme {
                 fishvn::settings::Theme::Dark => true,
@@ -167,6 +168,7 @@ fn main() {
                                 let _ = handle.get_webview_window("main").map(|w| w.hide());
                             }
                             fishvn::settings::QuitBehavior::Quit => {
+                                fishvn::capture_dock::stop();
                                 let _ = handle.emit("app-quit-requested", ());
                             }
                         }
@@ -235,6 +237,8 @@ fn main() {
             commands::launch_game,
             commands::list_active_sessions,
             commands::game_play_log,
+            commands::capture_screenshot,
+            commands::open_screenshot_dir,
             commands::get_game_metadata,
             commands::update_game_metadata,
             commands::list_game_characters,

@@ -34,6 +34,7 @@
   import MinusIcon from 'phosphor-svelte/lib/MinusIcon';
   import SquareIcon from 'phosphor-svelte/lib/SquareIcon';
   import CopyIcon from 'phosphor-svelte/lib/CopyIcon';
+  import CameraIcon from 'phosphor-svelte/lib/CameraIcon';
 
   const ICONS = {
     house: HouseIcon,
@@ -71,6 +72,7 @@
     minus: MinusIcon,
     square: SquareIcon,
     copy: CopyIcon,
+    camera: CameraIcon,
   };
 
   const SIZE_CLASS = {
@@ -82,7 +84,7 @@
 
   const BOLD_ICONS = new Set(['minus', 'square', 'copy', 'x']);
 
-  let { name, size = 'md', class: extra = '' } = $props();
+  let { name, size = 'md', weight, class: extra = '' } = $props();
 
   let C = $derived(ICONS[name]);
 </script>
@@ -90,7 +92,7 @@
 {#if C}
   <C
     class={`${SIZE_CLASS[size] ?? SIZE_CLASS.md} ${extra}`.trim()}
-    weight={BOLD_ICONS.has(name) ? 'bold' : undefined}
+    weight={weight ?? (BOLD_ICONS.has(name) ? 'bold' : undefined)}
     aria-hidden="true"
   />
 {/if}
