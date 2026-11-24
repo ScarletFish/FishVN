@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use rusqlite::{params, Connection, OptionalExtension};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, DuplicateHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, WPARAM,
+    CloseHandle, DuplicateHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, WPARAM, WAIT_TIMEOUT,
     DUPLICATE_SAME_ACCESS,
 };
 use windows::Win32::System::IO::{
@@ -39,6 +39,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_log::log;
 
 const TICK: Duration = Duration::from_millis(1000);
+const JOB_MSG_ACTIVE_PROCESS_ZERO: u32 = 4;
 const SETTLE_TICKS: u32 = 3;
 const HEARTBEAT_TICKS: u32 = 30;
 
@@ -138,11 +139,13 @@ impl Job {
                 )
             };
             if linked.is_err() {
+                log::warn!(target: "session", "Job 完成端口关联失败，退出检测回退 1s 轮询");
                 let _ = unsafe { CloseHandle(port) };
                 return Ok(Self { handle, port: None });
             }
             Ok(Self { handle, port: Some(port) })
         } else {
+            log::warn!(target: "session", "完成端口创建失败，退出检测回退 1s 轮询");
             Ok(Self { handle, port: None })
         }
     }
@@ -398,10 +401,17 @@ fn watch(
                 let mut key = 0usize;
                 let mut overlapped: *mut OVERLAPPED = std::ptr::null_mut();
                 let ms = remaining.as_millis().min(u32::MAX as u128) as u32;
-                if unsafe { GetQueuedCompletionStatus(port, &mut bytes, &mut key, &mut overlapped, ms) }
-                    .is_ok_and(|_| bytes == 0)
-                {
-                    exit_signal = true;
+                match unsafe { GetQueuedCompletionStatus(port, &mut bytes, &mut key, &mut overlapped, ms) } {
+                    Ok(()) => {
+                        log::debug!(target: "session", "完成端口消息：{bytes}");
+                        if bytes == JOB_MSG_ACTIVE_PROCESS_ZERO {
+                            exit_signal = true;
+                        }
+                    }
+                    Err(e) if e.code() != windows::core::HRESULT::from_win32(WAIT_TIMEOUT.0) => {
+                        log::warn!(target: "session", "完成端口等待失败：{e}");
+                    }
+                    Err(_) => {}
                 }
             } else {
                 thread::sleep(remaining);
@@ -411,12 +421,10 @@ fn watch(
             continue;
         }
         tick_started = Instant::now();
-        if exit_signal {
+        if job.active_processes() == 0 {
             if let Some(app) = &app {
                 crate::capture_dock::hide_now(app);
             }
-        }
-        if job.active_processes() == 0 {
             idle += 1;
             if idle >= SETTLE_TICKS {
                 break;
