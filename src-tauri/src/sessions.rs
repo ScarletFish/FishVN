@@ -7,12 +7,17 @@ use std::time::{Duration, Instant};
 use rusqlite::{params, Connection, OptionalExtension};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, DuplicateHandle, HANDLE, HWND, LPARAM, WPARAM, DUPLICATE_SAME_ACCESS,
+    CloseHandle, DuplicateHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, WPARAM,
+    DUPLICATE_SAME_ACCESS,
+};
+use windows::Win32::System::IO::{
+    CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED,
 };
 use windows::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectBasicAccountingInformation,
-    JobObjectBasicProcessIdList, QueryInformationJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
-    JOBOBJECT_BASIC_PROCESS_ID_LIST,
+    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, SetInformationJobObject,
+    JobObjectAssociateCompletionPortInformation, JobObjectBasicAccountingInformation,
+    JobObjectBasicProcessIdList, QueryInformationJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
+    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST,
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -34,7 +39,6 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_log::log;
 
 const TICK: Duration = Duration::from_millis(1000);
-const EXIT_PROBE: Duration = Duration::from_millis(100);
 const SETTLE_TICKS: u32 = 3;
 const HEARTBEAT_TICKS: u32 = 30;
 
@@ -59,7 +63,10 @@ struct SessionEnded {
     seconds: i64,
 }
 
-pub(crate) struct Job(HANDLE);
+pub(crate) struct Job {
+    handle: HANDLE,
+    port: Option<HANDLE>,
+}
 
 unsafe impl Send for Job {}
 
@@ -116,13 +123,34 @@ impl Job {
     fn create() -> Result<Self> {
         let handle = unsafe { CreateJobObjectW(None, PCWSTR::null()) }
             .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
-        Ok(Self(handle))
+        let port = unsafe { CreateIoCompletionPort(INVALID_HANDLE_VALUE, None, 0, 0) }.ok();
+        if let Some(port) = port {
+            let assoc = JOBOBJECT_ASSOCIATE_COMPLETION_PORT {
+                CompletionKey: std::ptr::null_mut(),
+                CompletionPort: port,
+            };
+            let linked = unsafe {
+                SetInformationJobObject(
+                    handle,
+                    JobObjectAssociateCompletionPortInformation,
+                    std::ptr::from_ref(&assoc).cast(),
+                    std::mem::size_of::<JOBOBJECT_ASSOCIATE_COMPLETION_PORT>() as u32,
+                )
+            };
+            if linked.is_err() {
+                let _ = unsafe { CloseHandle(port) };
+                return Ok(Self { handle, port: None });
+            }
+            Ok(Self { handle, port: Some(port) })
+        } else {
+            Ok(Self { handle, port: None })
+        }
     }
 
     fn attach(&self, pid: u32) -> Result<()> {
         let process = unsafe { OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, false, pid) }
             .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
-        let assigned = unsafe { AssignProcessToJobObject(self.0, process) };
+        let assigned = unsafe { AssignProcessToJobObject(self.handle, process) };
         let _ = unsafe { CloseHandle(process) };
         assigned.map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))
     }
@@ -132,7 +160,7 @@ impl Job {
         unsafe {
             DuplicateHandle(
                 GetCurrentProcess(),
-                self.0,
+                self.handle,
                 GetCurrentProcess(),
                 &mut dup,
                 0,
@@ -152,7 +180,7 @@ impl Job {
         header.NumberOfAssignedProcesses = MAX as u32;
         let queried = unsafe {
             QueryInformationJobObject(
-                Some(self.0),
+                Some(self.handle),
                 JobObjectBasicProcessIdList,
                 buffer.as_mut_ptr().cast(),
                 buffer.len() as u32,
@@ -173,7 +201,7 @@ impl Job {
         let mut info = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
         let queried = unsafe {
             QueryInformationJobObject(
-                Some(self.0),
+                Some(self.handle),
                 JobObjectBasicAccountingInformation,
                 std::ptr::from_mut(&mut info).cast(),
                 std::mem::size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
@@ -189,7 +217,10 @@ impl Job {
 
 impl Drop for Job {
     fn drop(&mut self) {
-        let _ = unsafe { CloseHandle(self.0) };
+        if let Some(port) = self.port {
+            let _ = unsafe { CloseHandle(port) };
+        }
+        let _ = unsafe { CloseHandle(self.handle) };
     }
 }
 
@@ -356,16 +387,33 @@ fn watch(
     let mut in_front = false;
     let mut confirmed = false;
     let mut muted = false;
+    let mut tick_started = Instant::now();
 
     loop {
-        let mut probe = Duration::ZERO;
-        while probe < TICK {
-            thread::sleep(EXIT_PROBE);
-            probe += EXIT_PROBE;
-            if job.active_processes() == 0 {
-                if let Some(app) = &app {
-                    crate::capture_dock::hide_now(app);
+        let remaining = TICK.saturating_sub(tick_started.elapsed());
+        let mut exit_signal = false;
+        if !remaining.is_zero() {
+            if let Some(port) = job.port {
+                let mut bytes = 0u32;
+                let mut key = 0usize;
+                let mut overlapped: *mut OVERLAPPED = std::ptr::null_mut();
+                let ms = remaining.as_millis().min(u32::MAX as u128) as u32;
+                if unsafe { GetQueuedCompletionStatus(port, &mut bytes, &mut key, &mut overlapped, ms) }
+                    .is_ok_and(|_| bytes == 0)
+                {
+                    exit_signal = true;
                 }
+            } else {
+                thread::sleep(remaining);
+            }
+        }
+        if !exit_signal && tick_started.elapsed() < TICK {
+            continue;
+        }
+        tick_started = Instant::now();
+        if exit_signal {
+            if let Some(app) = &app {
+                crate::capture_dock::hide_now(app);
             }
         }
         if job.active_processes() == 0 {
@@ -378,7 +426,7 @@ fn watch(
         idle = 0;
         ticks += 1;
         alive_at = now();
-        let front = foreground_is_game(job.0);
+        let front = foreground_is_game(job.handle);
         if front {
             foreground += 1;
         }
