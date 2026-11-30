@@ -12,7 +12,7 @@
 | 契约 | IPC 结构体与数据库行映射同源 | `types.rs` + `generated/metadata.rs` + `generated/characters.rs` |
 | 前端 | 唯一 IPC 网关 + 视图自持状态 | `api.js` / `views/` / `*.svelte.js` |
 
-允许的方向：入口 → 领域 → 数据；领域之间单向引用（编排层 `sessions` `backfill` 可引用叶子模块）。`settings` `tasks` `thumbs` `metadata` `audio` 是叶子，不反向引用入口；`game_control` 编排热键与窗口动作、引用 `audio` 和 `settings`。进程级静态只用于明确的缓存或单例（`settings::CACHE`、`sync::plan_cache`、`tagdict::DICT/GROUPS`、`audio::ORIGINALS`、`game_control::BINDING`），新增前先确认它不是可以随连接走的普通状态。
+允许的方向：入口 → 领域 → 数据；领域之间单向引用（编排层 `sessions` `backfill` 可引用叶子模块）。`settings` `tasks` `thumbs` `metadata` `audio` `notify` 是叶子，不反向引用入口；`game_control` 编排热键与窗口动作、引用 `audio` 和 `settings`。进程级静态只用于明确的缓存或单例（`settings::CACHE`、`sync::plan_cache`、`tagdict::DICT/GROUPS`、`audio::ORIGINALS`、`game_control::BINDING`），新增前先确认它不是可以随连接走的普通状态。
 
 前端 `views/` 自取数、自持 `$state`；`lib/` 里的 `*.svelte.js` 是模块级单例，四套事件总线（`events` / `library-events` / `config-events` / `task-events`）各管一类广播。单窗口桌面应用不设集中式 store。
 

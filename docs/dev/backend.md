@@ -25,6 +25,7 @@ src-tauri/
 ├── capture_dock.rs  # 截图区域与作品名跟踪（会话联动）
 ├── hotkey.rs        # 全局热键注册公共逻辑（校验/探测/安装/回滚）
 ├── capture_hotkey.rs # 截图热键触发（注册由 hotkey.rs 提供）
+├── notify.rs        # Windows 系统通知（薄封装、同标题节流）
 ├── game_control.rs  # 藏屏热键触发与全部窗口最小化
 ├── audio.rs         # WASAPI 按 PID 静音 / 恢复（记住原状态）
 ├── dashboard.rs     # 首页统计与库内标签
@@ -139,6 +140,9 @@ devhttp 的 parity 测试会比对 `COMMANDS` 与 `commands.rs` 声明的命令�
 归档落在 `screenshot_dir / sanitize_name(games.name) / 时间戳.png`，同秒冲突加 `-2`、`-3`；名字取库内作品名而不是进程名，是本功能与通用截图软件的结构性差异。
 
 - `capture_dock.rs` 在会话期间常驻一条低频轮询线程，只维护当前作品名与截图矩形，不创建窗口。焦点不是游戏窗口或游戏最小化时清空上下文，热键此时按下不产生截图。`capture_hotkey.rs` 从它取上下文直接调 `screenshots::capture`，不经 IPC，因此全屏与窗口化都能用。
+- 热键结果走 Windows 系统通知（`notify.rs`）：成功给「截图已保存」加作品名与文件名，三种失败（未配目录、前台不是游戏、截图失败）给「截图未保存」加原因。通知失败只记日志，不影响截图本身；同一标题 800ms 内只发一条，防连按刷屏。`notify.rs` 只有 `toast(app, title, body)` 一个入口，不含业务语义，文案由消费者拼。
+- 通知走 `tauri-plugin-notification`，只在 Rust 侧使用，前端无通知能力。开发态 exe 在 `target/debug` 下插件不设 AUMID，通知显示 PowerShell 的名字与图标，这是官方已知行为；发布态取 `identifier`。系统勿扰与独占全屏会吞掉通知，只留日志。
+- 点击「截图已保存」通知会打开文件所在目录并选中该文件：`capture_hotkey::install_actions` 启动时注册全局 tap 回调，路径取 `LAST_SHOT`（最近一次成功截图），标题不匹配的通知不响应。通知进通知中心后点击不再上报，这是 Windows 的机制而非缺漏；注册回调后每条在屏通知各占一个等待线程，通知消失即退出。
 - 两个热键共用 `hotkey.rs` 的注册逻辑：`probe` 试注册并立即释放，`install` 先注销旧键、失败回滚旧键；各模块自己持有 `BINDING` 并传入各自的触发回调（藏屏 / 截图），`rebind` 启动时读配置。配置变更在 `update_config` 与 devhttp 镜像两处都调对应模块的 `install`，由 parity 测试守住。
 - 会话结束时 `Job` 完成端口投递 `ACTIVE_PROCESS_ZERO`（消息码 4，权威值见 Windows SDK `winnt.h`），watch 线程据此提前唤醒退出判定，最终在会话收尾处停掉截图跟踪；判定仍走 `active_processes()` 复核并保留 3 拍防抖，启动器拉起本体的短暂归零不会误结算。跟踪线程自身的失焦清理由 `LOST_TICKS` 兜底，不挂在归零事件上。
 - 打开目录是通用能力，不绑截图：`reveal.rs` 的 `open` 按路径类型分发——目录直接 `explorer`，文件用 `explorer /select,` 打开所在目录并选中。命令 `open_path(path)` 只转发，空路径与不存在的路径报错作兜底；前端路径输入框右键菜单在空值时直接置灰这一项，正常流程不会触发错误。
