@@ -326,16 +326,10 @@ handler!(game_play_log, |c, a| {
 async fn launch_game(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
     finish(sessions::launch(dev.conn.clone(), a.id()?, Some(dev.app.clone())))
 }
-async fn capture_screenshot(AxumState(_dev): AxumState<Dev>, Json(_a): Json<Args>) -> Reply {
+async fn open_path(AxumState(_dev): AxumState<Dev>, Json(_a): Json<Args>) -> Reply {
     Err(Fail(
         StatusCode::BAD_REQUEST,
-        "截图仅在桌面端可用".into(),
-    ))
-}
-async fn open_screenshot_dir(AxumState(_dev): AxumState<Dev>, Json(_a): Json<Args>) -> Reply {
-    Err(Fail(
-        StatusCode::BAD_REQUEST,
-        "截图仅在桌面端可用".into(),
+        "打开目录仅在桌面端可用".into(),
     ))
 }
 
@@ -577,9 +571,13 @@ async fn update_config(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> R
     let patch: settings::ConfigPatch = a.parse(a.patch.as_ref(), "patch")?;
     let dir = crate::data_dir(&dev.app)
         .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
-    let target = patch.hotkey_binding.as_ref().map(|v| v.as_deref());
-    if let Some(binding) = target {
+    let hide = patch.hotkey_binding.as_ref().map(|v| v.as_deref());
+    let shot = patch.screenshot_hotkey_binding.as_ref().map(|v| v.as_deref());
+    if let Some(binding) = hide {
         crate::game_control::install(&dev.app, binding)?;
+    }
+    if let Some(binding) = shot {
+        crate::capture_hotkey::install(&dev.app, binding)?;
     }
     finish(settings::patch(&dir, patch))
 }
@@ -587,6 +585,11 @@ async fn update_config(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> R
 async fn validate_hotkey(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
     let binding = a.binding.as_deref().unwrap_or("");
     finish(crate::game_control::probe(&dev.app, binding).map(|_| ()))
+}
+
+async fn validate_screenshot_hotkey(AxumState(dev): AxumState<Dev>, Json(a): Json<Args>) -> Reply {
+    let binding = a.binding.as_deref().unwrap_or("");
+    finish(crate::capture_hotkey::probe(&dev.app, binding).map(|_| ()))
 }
 
 handler!(apply_sync_plan, |c, a| {
@@ -806,8 +809,7 @@ pub fn router(dev: Dev) -> Router {
         .route("/launch_game", post(launch_game))
         .route("/list_active_sessions", post(list_active_sessions))
         .route("/game_play_log", post(game_play_log))
-        .route("/capture_screenshot", post(capture_screenshot))
-        .route("/open_screenshot_dir", post(open_screenshot_dir))
+        .route("/open_path", post(open_path))
         .route("/get_game_metadata", post(get_game_metadata))
         .route("/update_game_metadata", post(update_game_metadata))
         .route("/list_game_characters", post(list_game_characters))
@@ -835,6 +837,7 @@ pub fn router(dev: Dev) -> Router {
         .route("/tag_dictionary", post(tag_dictionary))
         .route("/update_config", post(update_config))
         .route("/validate_hotkey", post(validate_hotkey))
+        .route("/validate_screenshot_hotkey", post(validate_screenshot_hotkey))
         .route("/test_vndb_token", post(test_vndb_token))
         .route("/sync_vndb", post(sync_vndb))
         .route("/apply_sync_plan", post(apply_sync_plan))
@@ -882,8 +885,7 @@ pub const COMMANDS: &[&str] = &[
     "launch_game",
     "list_active_sessions",
     "game_play_log",
-    "capture_screenshot",
-    "open_screenshot_dir",
+    "open_path",
     "get_game_metadata",
     "update_game_metadata",
     "list_game_characters",
@@ -910,6 +912,7 @@ pub const COMMANDS: &[&str] = &[
     "get_config",
     "update_config",
     "validate_hotkey",
+    "validate_screenshot_hotkey",
     "tag_dictionary",
     "test_vndb_token",
     "sync_vndb",

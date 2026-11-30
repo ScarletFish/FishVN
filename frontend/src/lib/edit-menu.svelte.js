@@ -1,3 +1,4 @@
+import { api } from './api.js';
 import { copyText, readClip } from './clipboard.js';
 import { CONTENT_SELECTOR, FIELD_SELECTOR } from './selection.js';
 import { t } from './i18n.js';
@@ -60,6 +61,8 @@ export function openEditMenuAt(event) {
   const hasSelection = Boolean(text.trim());
   if (!editable && !hasSelection) return false;
   targetEl = editable ?? el;
+  const isPathField = Boolean(editable?.hasAttribute('data-path-field'));
+  const path = isPathField ? (editable.value ?? '').trim() : '';
   menu = {
     x: event.clientX,
     y: event.clientY,
@@ -67,6 +70,8 @@ export function openEditMenuAt(event) {
     hasSelection,
     text,
     range: editable ? fieldRange(editable) : null,
+    isPathField,
+    path,
   };
   return true;
 }
@@ -96,9 +101,14 @@ export async function runEditAction(id) {
   const el = targetEl;
   const text = menu?.text ?? '';
   const range = menu?.range ?? null;
+  const path = menu?.path ?? '';
   closeEditMenu();
   if ((id === 'cut' || id === 'copy') && !text) return;
   try {
+    if (id === 'openPath') {
+      if (path) await api.openPath(path);
+      return;
+    }
     if (id === 'selectAll') {
       selectAllIn(el);
       return;

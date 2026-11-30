@@ -174,16 +174,6 @@ pub fn capture(root: &Path, game_name: &str, rect: RECT) -> Result<PathBuf> {
     Ok(path)
 }
 
-pub fn open_dir(root: &Path, game_name: &str) -> Result<()> {
-    let dir = game_dir(root, game_name);
-    fs::create_dir_all(&dir).map_err(AppError::Io)?;
-    std::process::Command::new("explorer")
-        .arg(&dir)
-        .spawn()
-        .map_err(AppError::Io)?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

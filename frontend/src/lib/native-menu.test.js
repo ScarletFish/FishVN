@@ -89,3 +89,24 @@ test('contenteditable="false" 不算可编辑', () => {
   expect(fire(el)).toBe(true);
   expect(currentEditMenu()).toBe(null);
 });
+
+test('路径输入框带着当前路径进菜单，空路径不带', () => {
+  const field = mount(document.body, 'input', { 'data-path-field': '' });
+  field.value = '  C:\\Games\\ISLAND  ';
+
+  expect(fire(field)).toBe(true);
+  expect(currentEditMenu()?.isPathField).toBe(true);
+  expect(currentEditMenu()?.path).toBe('C:\\Games\\ISLAND');
+
+  closeEditMenu();
+  field.value = '   ';
+  expect(fire(field)).toBe(true);
+  expect(currentEditMenu()?.path).toBe('');
+});
+
+test('普通输入框不识别为路径输入框', () => {
+  const field = mount(document.body, 'input');
+
+  expect(fire(field)).toBe(true);
+  expect(currentEditMenu()?.isPathField).toBe(false);
+});

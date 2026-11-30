@@ -94,8 +94,7 @@ export const api = {
   launchGame: (id) => call('launch_game', { id }),
   listActiveSessions: () => call('list_active_sessions'),
   gamePlayLog: (id) => call('game_play_log', { id }),
-  captureScreenshot: (gameName) => call('capture_screenshot', { gameName }),
-  openScreenshotDir: (gameName) => call('open_screenshot_dir', { gameName }),
+  openPath: (path) => call('open_path', { path }),
   searchVndb: (keyword) => call('search_vndb', { keyword }),
   fetchVnMetadata: (vndbId) => call('fetch_vn_metadata', { vndbId }),
   cancelTask: (task) => call('cancel_task', { task }),
@@ -109,6 +108,7 @@ export const api = {
   getConfig: () => call('get_config'),
   updateConfig: (patch) => call('update_config', { patch }),
   validateHotkey: (binding) => call('validate_hotkey', { binding }),
+  validateScreenshotHotkey: (binding) => call('validate_screenshot_hotkey', { binding }),
   testVndbToken: (token) =>
     token ? call('test_vndb_token', { token }) : call('test_vndb_token'),
   syncVndb: () => call('sync_vndb'),

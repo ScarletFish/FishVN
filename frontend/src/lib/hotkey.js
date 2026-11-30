@@ -42,8 +42,9 @@ export function formatHotkey(event) {
   if (event.shiftKey) modifiers.add('Shift');
   if (event.metaKey) modifiers.add('Win');
   const parts = MODIFIER_ORDER.filter((m) => modifiers.has(m));
-  if (parts.length === 0) return null;
-  parts.push(normalizeKey(event.key));
+  const key = normalizeKey(event.key);
+  if (parts.length === 0 && !/^F\d{1,2}$/.test(key)) return null;
+  parts.push(key);
   return parts.join('+');
 }
 

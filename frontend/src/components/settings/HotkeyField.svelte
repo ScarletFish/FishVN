@@ -4,7 +4,12 @@
   import { displayHotkey, formatHotkey, isModifierKey } from '../../lib/hotkey.js';
   import { t } from '../../lib/i18n.js';
 
-  let { value = null, onchange } = $props();
+  let {
+    value = null,
+    onchange,
+    label = 'settings.hotkey',
+    validate = async (binding) => api.validateHotkey(binding),
+  } = $props();
 
   let recording = $state(false);
   let error = $state('');
@@ -25,7 +30,7 @@
 
   async function commit(binding) {
     try {
-      await api.validateHotkey(binding);
+      await validate(binding);
       recording = false;
       error = '';
       onchange?.(binding);
@@ -58,7 +63,7 @@
 
 <div class="hotkey-field-wrap">
   <div class="hotkey-field-line">
-    <div class="hotkey-field" bind:this={fieldEl} tabindex="0" role="button" aria-label={t('settings.hotkey')}
+    <div class="hotkey-field" bind:this={fieldEl} tabindex="0" role="button" aria-label={t(label)}
       class:recording class:unset={!recording && !parts}
       onclick={recording ? undefined : start} onkeydown={onKeydown}>
       {#if recording}

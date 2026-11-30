@@ -29,8 +29,8 @@ function emptyConfig() {
     startup_page: 'home',
     backup_retention_days: null,
     hotkey_binding: 'Ctrl+Alt+Z',
+    screenshot_hotkey_binding: 'F11',
     mute_on_blur: false,
-    screenshot_dock: true,
     screenshot_dir: '',
   };
 }
@@ -66,8 +66,9 @@ function normalize(raw) {
     startup_page: normalizeStartupPage(raw.startup_page),
     backup_retention_days: raw.backup_retention_days ?? null,
     hotkey_binding: typeof raw.hotkey_binding === 'string' ? raw.hotkey_binding : 'Ctrl+Alt+Z',
+    screenshot_hotkey_binding:
+      typeof raw.screenshot_hotkey_binding === 'string' ? raw.screenshot_hotkey_binding : 'F11',
     mute_on_blur: raw.mute_on_blur === true,
-    screenshot_dock: raw.screenshot_dock !== false,
     screenshot_dir: typeof raw.screenshot_dir === 'string' ? raw.screenshot_dir : '',
   };
 }

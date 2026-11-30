@@ -29,8 +29,10 @@ describe('formatHotkey', () => {
     expect(formatHotkey(event('Shift', { shiftKey: true }))).toBe(null);
   });
 
-  it('没有修饰键不算完成', () => {
+  it('没有修饰键时普通键不算完成，功能键可用', () => {
     expect(formatHotkey(event('m'))).toBe(null);
+    expect(formatHotkey(event('F11'))).toBe('F11');
+    expect(formatHotkey(event('F12'))).toBe('F12');
   });
 });
 

@@ -2,7 +2,7 @@
   import PathField from '../../components/PathField.svelte';
   import SelectDd from '../../components/SelectDd.svelte';
   import { readConfig, saveConfig } from '../../lib/config-store.svelte.js';
-  import { pickDirectory, pickExecutable } from '../../lib/pick-path.js';
+  import { pickExecutable } from '../../lib/pick-path.js';
   import { api } from '../../lib/api.js';
   import { STARTUP_PAGE_IDS } from '../../lib/startup-pages.js';
   import { t } from '../../lib/i18n.js';
@@ -13,11 +13,6 @@
   let lePath = $state(config.le_path);
   let magpiePathError = $state('');
   let lePathError = $state('');
-  let screenshotDir = $state(config.screenshot_dir ?? '');
-
-  function onScreenshotDockChange(e) {
-    saveConfig({ screenshot_dock: e.target.checked });
-  }
 
   function onStartupPageChange(next) {
     saveConfig({ startup_page: next });
@@ -134,36 +129,6 @@
     </div>
 
     <div class="form-group">
-      <div class="form-row">
-        <span class="form-row-label">{t('settings.screenshotDock')}</span>
-        <label class="toggle-switch" for="settings-screenshot-dock">
-          <input
-            id="settings-screenshot-dock"
-            type="checkbox"
-            aria-label={t('settings.screenshotDock')}
-            checked={config.screenshot_dock}
-            onchange={onScreenshotDockChange}
-          />
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-      {#if config.screenshot_dock}
-        <div class="screenshot-dir">
-          <div class="form-label">{t('settings.screenshotDir')}</div>
-          <PathField
-            bind:value={screenshotDir}
-            picker={pickDirectory}
-            pickerTitle={t('settings.screenshotPickDir')}
-            oncommit={(picked) => saveConfig({ screenshot_dir: (picked ?? '').trim() })}
-            placeholder={t('settings.screenshotDirPlaceholder')}
-            ariaLabel={t('settings.screenshotDir')}
-          />
-          <p class="form-hint">{t('settings.screenshotDirHint')}</p>
-        </div>
-      {/if}
-    </div>
-
-    <div class="form-group">
       <div class="form-label">{t('settings.tools.magpie')}</div>
       <PathField
         bind:value={magpiePath}
@@ -192,11 +157,3 @@
     </div>
   </div>
 </section>
-
-<style>
-  .screenshot-dir {
-    margin-top: var(--space-3);
-    padding-left: var(--space-4);
-    border-left: 2px solid var(--accent);
-  }
-</style>

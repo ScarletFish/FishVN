@@ -41,6 +41,7 @@
       <input
         {id}
         type="text"
+        data-path-field
         bind:value
         placeholder={placeholder}
         aria-label={ariaLabel || undefined}

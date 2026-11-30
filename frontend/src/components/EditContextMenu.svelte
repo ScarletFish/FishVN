@@ -14,13 +14,17 @@
   const items = $derived.by(() => {
     if (!menu) return [];
     if (menu.kind === 'editable') {
-      return [
+      const items = [
         { id: 'cut', label: t('editMenu.cut'), disabled: !menu.hasSelection },
         { id: 'copy', label: t('editMenu.copy'), disabled: !menu.hasSelection },
         { id: 'paste', label: t('editMenu.paste') },
         { sep: true },
         { id: 'selectAll', label: t('editMenu.selectAll') },
       ];
+      if (menu.isPathField) {
+        items.push({ id: 'openPath', label: t('editMenu.openPath'), disabled: !menu.path });
+      }
+      return items;
     }
     return [
       { id: 'copy', label: t('editMenu.copy') },

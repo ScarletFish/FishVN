@@ -25,7 +25,7 @@
 
 ## 快捷键分区的例外
 
-`hotkey_binding` 变更时，`update_config` 会先调 `game_control::install` 注册成功、再写盘——注册失败就不落库，避免前端回滚但磁盘已写入不一致的热键（下次启动又试着注册那个坏键）。这是唯一一个写配置带副作用的分区，devhttp 镜像里的 `update_config` 也要做同样的事，parity 测试守着。启动时 `rebind` 读配置调 `install`，注册失败只记日志、不阻断启动。**没有独立的启用开关**：键帽置空即不注册、有值即注册——热键有值就是启用，这是快捷键的常规语义，不需要一个永远要跟着同步的布尔字段。默认值定义在 `settings.rs::DEFAULT_HOTKEY_BINDING`，前端 `config-store` 的 `emptyConfig` / `normalize` 各写一份同值，改默认要三处同步（文档不写死具体键，避免四处漂移）。`hotkey_binding` 用 `double_option`，清除按钮发 `null` 才会置空；录键框 `HotkeyField.svelte` 把键盘事件拼成「修饰键+主键」格式，先经 `validate_hotkey` 做「格式校验 + 试注册 + 立即释放」探测占用（试注册成功才写入），再由 `update_config` 正式注册并落库。
+两个热键字段（`hotkey_binding` 藏屏、`screenshot_hotkey_binding` 截图）变更时，`update_config` 会先分别调 `game_control::install` / `capture_hotkey::install` 注册成功、再写盘——注册失败就不落库，避免前端回滚但磁盘已写入不一致的热键（下次启动又试着注册那个坏键）。这是唯一一个写配置带副作用的分区，devhttp 镜像里的 `update_config` 也要做同样的事，parity 测试守着。启动时各自 `rebind` 读配置调 `install`，注册失败只记日志、不阻断启动。**没有独立的启用开关**：键帽置空即不注册、有值即注册——热键有值就是启用，这是快捷键的常规语义，不需要一个永远要跟着同步的布尔字段。默认值定义在 `settings.rs` 的 `DEFAULT_HOTKEY_BINDING` / `DEFAULT_SCREENSHOT_HOTKEY_BINDING`，前端 `config-store` 的 `emptyConfig` / `normalize` 各写一份同值，改默认要三处同步（文档不写死具体键，避免四处漂移）。两个字段都用 `double_option`，清除按钮发 `null` 才会置空；录键框 `HotkeyField.svelte` 把键盘事件拼成组合键格式，先经 `validate_hotkey` / `validate_screenshot_hotkey` 做「格式校验 + 试注册 + 立即释放」探测占用（试注册成功才写入），再由 `update_config` 正式注册并落库。`formatHotkey` 允许 F1–F12 单键，让截图热键的默认值能被重新录入；普通单键仍要求修饰键。截图热键还要求设好截图目录，并在游戏窗口于前台时才产生文件。
 
 ## 外观分区的例外
 

@@ -10,6 +10,7 @@ pub use crate::generated::character_roles::CharacterScope;
 const FILE_NAME: &str = "config.json";
 
 pub const DEFAULT_HOTKEY_BINDING: &str = "Ctrl+Alt+Z";
+pub const DEFAULT_SCREENSHOT_HOTKEY_BINDING: &str = "F11";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -179,8 +180,8 @@ config_fields! {
         startup_page: StartupPage = StartupPage::Home,
         backup_retention_days: Option<u64> = None,
         hotkey_binding: Option<String> = Some(DEFAULT_HOTKEY_BINDING.to_owned()),
+        screenshot_hotkey_binding: Option<String> = Some(DEFAULT_SCREENSHOT_HOTKEY_BINDING.to_owned()),
         mute_on_blur: bool = false,
-        screenshot_dock: bool = true,
     }
     unmerged {
         vndb_token_obf: Option<String> = None,
@@ -215,8 +216,9 @@ pub struct ConfigPatch {
     pub backup_retention_days: Option<Option<u64>>,
     #[serde(default, deserialize_with = "double_option")]
     pub hotkey_binding: Option<Option<String>>,
+    #[serde(default, deserialize_with = "double_option")]
+    pub screenshot_hotkey_binding: Option<Option<String>>,
     pub mute_on_blur: Option<bool>,
-    pub screenshot_dock: Option<bool>,
     pub screenshot_dir: Option<String>,
 }
 
@@ -251,8 +253,8 @@ pub struct ConfigView {
     pub startup_page: StartupPage,
     pub backup_retention_days: Option<u64>,
     pub hotkey_binding: Option<String>,
+    pub screenshot_hotkey_binding: Option<String>,
     pub mute_on_blur: bool,
-    pub screenshot_dock: bool,
     pub screenshot_dir: Option<String>,
 }
 
@@ -280,8 +282,8 @@ impl From<&AppConfig> for ConfigView {
             startup_page: config.startup_page,
             backup_retention_days: config.backup_retention_days,
             hotkey_binding: config.hotkey_binding.clone(),
+            screenshot_hotkey_binding: config.screenshot_hotkey_binding.clone(),
             mute_on_blur: config.mute_on_blur,
-            screenshot_dock: config.screenshot_dock,
             screenshot_dir: config.screenshot_dir.clone(),
         }
     }
@@ -905,30 +907,43 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         init(tmp.path());
         assert_eq!(current().hotkey_binding.as_deref(), Some(DEFAULT_HOTKEY_BINDING));
+        assert_eq!(
+            current().screenshot_hotkey_binding.as_deref(),
+            Some(DEFAULT_SCREENSHOT_HOTKEY_BINDING)
+        );
         assert!(!current().mute_on_blur);
 
         let config = patch(
             tmp.path(),
             ConfigPatch {
                 hotkey_binding: Some(Some("Ctrl+Shift+M".into())),
+                screenshot_hotkey_binding: Some(Some("F12".into())),
                 mute_on_blur: Some(true),
                 ..Default::default()
             },
         )
         .unwrap();
         assert_eq!(config.hotkey_binding.as_deref(), Some("Ctrl+Shift+M"));
+        assert_eq!(config.screenshot_hotkey_binding.as_deref(), Some("F12"));
         assert!(config.mute_on_blur);
         assert_eq!(view().hotkey_binding.as_deref(), Some("Ctrl+Shift+M"));
+        assert_eq!(view().screenshot_hotkey_binding.as_deref(), Some("F12"));
 
         let cleared = patch(
             tmp.path(),
-            ConfigPatch { hotkey_binding: Some(None), ..Default::default() },
+            ConfigPatch {
+                hotkey_binding: Some(None),
+                screenshot_hotkey_binding: Some(None),
+                ..Default::default()
+            },
         )
         .unwrap();
         assert_eq!(cleared.hotkey_binding, None);
+        assert_eq!(cleared.screenshot_hotkey_binding, None);
 
         init(tmp.path());
         assert_eq!(current().hotkey_binding, None);
+        assert_eq!(current().screenshot_hotkey_binding, None);
         let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
         assert!(text.contains("hotkey_binding"));
         assert!(text.contains("mute_on_blur"));
@@ -960,6 +975,10 @@ mod tests {
         std::fs::write(tmp.path().join(FILE_NAME), r#"{"theme":"dark"}"#).unwrap();
         init(tmp.path());
         assert_eq!(current().hotkey_binding.as_deref(), Some(DEFAULT_HOTKEY_BINDING));
+        assert_eq!(
+            current().screenshot_hotkey_binding.as_deref(),
+            Some(DEFAULT_SCREENSHOT_HOTKEY_BINDING)
+        );
         assert!(!current().mute_on_blur);
     }
 }

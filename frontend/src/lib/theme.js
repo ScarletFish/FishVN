@@ -3,13 +3,6 @@ import { shouldReduceMotion } from './motion.js';
 const KEY = 'fishvn.theme';
 const ACCENT_KEY = 'fishvn.accent';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
-const THEME_EVENT = 'theme-changed';
-
-function broadcastTheme() {
-  if ('__TAURI_INTERNALS__' in window) {
-    import('@tauri-apps/api/event').then(({ emit }) => emit(THEME_EVENT));
-  }
-}
 
 export const ACCENTS = ['default', 'amber', 'ocean', 'sakura', 'emerald', 'violet'];
 export const THEMES = ['light', 'dark', 'system'];
@@ -74,7 +67,6 @@ export function setTheme(mode) {
   const valid = THEMES.includes(mode) ? mode : 'light';
   paint(resolveTheme(valid, darkMedia().matches) === 'dark');
   localStorage.setItem(KEY, valid);
-  broadcastTheme();
   return valid;
 }
 
@@ -93,7 +85,6 @@ export function getAccent() {
 export function setAccent(accent) {
   paintAccent(accent);
   localStorage.setItem(ACCENT_KEY, accent);
-  broadcastTheme();
   return getAccent();
 }
 
@@ -102,11 +93,6 @@ export function syncAccent(accent) {
   if (getAccent() === valid && localStorage.getItem(ACCENT_KEY) === valid) return;
   paintAccent(valid);
   localStorage.setItem(ACCENT_KEY, valid);
-}
-
-export function syncFromStorage() {
-  syncTheme(localStorage.getItem(KEY));
-  syncAccent(localStorage.getItem(ACCENT_KEY));
 }
 
 const FONT_SCALE_KEY = 'fishvn.fontScale';

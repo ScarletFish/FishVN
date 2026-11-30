@@ -303,9 +303,9 @@ pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHand
     )?;
     drop(conn);
 
-    if config.screenshot_dock && config.screenshot_dir.is_some() {
-        if let (Some(app), Ok(job_handle)) = (&app, duplicated_job(&job)) {
-            crate::capture_dock::start(app.clone(), game_name.clone(), job_handle);
+    if config.screenshot_hotkey_binding.is_some() && config.screenshot_dir.is_some() {
+        if let Ok(job_handle) = duplicated_job(&job) {
+            crate::capture_dock::start(game_name.clone(), job_handle);
         }
     }
 
@@ -422,9 +422,6 @@ fn watch(
         }
         tick_started = Instant::now();
         if job.active_processes() == 0 {
-            if let Some(app) = &app {
-                crate::capture_dock::hide_now(app);
-            }
             idle += 1;
             if idle >= SETTLE_TICKS {
                 break;

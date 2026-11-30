@@ -21,24 +21,6 @@
         "decorations": false,
         "visible": false,
         "backgroundColor": "#f1f0ec"
-      },
-      {
-        "label": "capture-bar",
-        "title": "截图条",
-        "url": "index.html?window=capture-bar",
-        "width": 24,
-        "height": 64,
-        "minWidth": 24,
-        "minHeight": 64,
-        "maxWidth": 24,
-        "maxHeight": 64,
-        "decorations": false,
-        "skipTaskbar": true,
-        "alwaysOnTop": true,
-        "visible": false,
-        "focus": false,
-        "transparent": true,
-        "shadow": false
       }
     ],
     "security": {
