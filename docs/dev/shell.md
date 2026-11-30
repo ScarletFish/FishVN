@@ -18,7 +18,7 @@
 
 ## 快捷键
 
-数字键 `1`~`6` 按侧栏顺序切页，编号是 `NAV` 数组下标 + 1，不硬编码页 id；`Ctrl+B` 开合侧栏。键位判定在 `lib/shortcuts.js`，上下文守卫留在 `App.svelte`：数字键跳过可编辑元素、`#app` 的 `inert` 与搜索面板展开，`Ctrl+B` 只受 `inert` 拦；两者都跳过修饰键组合与输入法组合。侧栏气泡的编号走 `data-tip-key`，标题栏按钮走 `data-tooltip-key`。
+数字键 `1`~`6` 按侧栏顺序切页，编号是 `NAV` 数组下标 + 1，不硬编码页 id；`Ctrl+B` 开合侧栏。键位判定在 `lib/shortcuts.js`，上下文守卫统一走 `isShortcutBlocked`：事件已被处理、焦点在可编辑元素、DOM 里存在 `[data-keyboard-layer]`、`#app` 为 `inert` 任一成立就不响应，数字键另跳过搜索面板展开；`Ctrl+F` 只受浮层与 `inert` 拦，`/` 则跳过输入焦点。弹窗、右键菜单、下拉、日期面板、建议列表、录键框都在展开期间挂 `data-keyboard-layer`，新加浮层照此办理，否则全局快捷键会穿透；`#app` 的 `inert` 由 `lib/modal-layer.js` 按引用计数维护，嵌套弹窗各自进出、不互相解除。侧栏气泡的编号走 `data-tip-key`，标题栏按钮走 `data-tooltip-key`。
 
 ## 启动页
 
