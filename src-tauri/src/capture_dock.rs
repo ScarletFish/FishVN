@@ -17,6 +17,7 @@ static GAME_NAME: Mutex<Option<String>> = Mutex::new(None);
 
 struct DockSession {
     job: sessions::JobHandle,
+    scope: sessions::GameScope,
 }
 
 pub fn current_target() -> Option<(String, RECT)> {
@@ -46,7 +47,7 @@ fn poll(session: DockSession, flag: Arc<AtomicBool>) {
         }
 
         let magpie = crate::magpie::scaling_window()
-            .and_then(|hwnd| crate::magpie::read_scaling(hwnd, session.job.raw()));
+            .and_then(|hwnd| crate::magpie::read_scaling(hwnd, session.job.raw(), &session.scope));
         if let Some(scaling) = magpie {
             lost_ticks = 0;
             set_capture_rect(scaling.dest);
@@ -61,7 +62,7 @@ fn poll(session: DockSession, flag: Arc<AtomicBool>) {
             continue;
         };
         let pid = sessions::hwnd_pid(hwnd);
-        if !sessions::pid_is_game(pid, session.job.raw()) {
+        if !sessions::pid_is_game(pid, session.job.raw(), &session.scope) {
             lost_ticks += 1;
             if lost_ticks >= LOST_TICKS {
                 clear_context();
@@ -80,7 +81,7 @@ fn poll(session: DockSession, flag: Arc<AtomicBool>) {
     clear_context();
 }
 
-pub fn start(name: String, job: sessions::JobHandle) {
+pub fn start(name: String, job: sessions::JobHandle, scope: sessions::GameScope) {
     stop();
     let flag = Arc::new(AtomicBool::new(true));
     if let Ok(mut active) = ACTIVE.lock() {
@@ -89,7 +90,7 @@ pub fn start(name: String, job: sessions::JobHandle) {
     if let Ok(mut slot) = GAME_NAME.lock() {
         *slot = Some(name);
     }
-    thread::spawn(move || poll(DockSession { job }, flag));
+    thread::spawn(move || poll(DockSession { job, scope }, flag));
 }
 
 pub fn stop() {

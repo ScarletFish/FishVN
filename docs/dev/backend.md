@@ -114,10 +114,10 @@ devhttp 的 parity 测试会比对 `COMMANDS` 与 `commands.rs` 声明的命令�
 
 计时回路对两个工具做了适配：
 
-- **前景时间按节拍累加**（命中一次加 1 秒），不是记两个时间戳相减 —— 后者会把系统休眠的整段算进前景时间。判定 = `GetForegroundWindow` → pid → `IsProcessInJob`。
+- **前景时间按节拍累加**（命中一次加 1 秒），不是记两个时间戳相减 —— 后者会把系统休眠的整段算进前景时间。判定 = `GetForegroundWindow` → pid 是否落在本次游玩的进程集合里（作业内 / 安装目录下 / Magpie）。
 - **前台白名单保缩放期间计时连续**：前台进程映像名是 `Magpie.exe` 时仍算前台（`QueryFullProcessImageNameW` 取文件名比字），用户在 Magpie 界面操作的那几秒同样计入，宁可多算这几秒也不要断档。
-- **结束判定读作业的活跃进程数**（`QueryInformationJobObject` 的 `ActiveProcesses`），不用「作业句柄变有信号」。归零后要连续 3 个节拍仍为零才收尾：启动器型入口会「启动器退出、本体被它拉起」，计数会短暂归零，立刻收尾会把一次游玩砍成几秒。
-- **不给 breakaway 许可**（不设 `JOB_OBJECT_LIMIT_BREAKAWAY_OK`），加上子进程默认继承作业成员身份，游戏拉起的子进程逃不出去。作业句柄得自己开：`std::process::Command` 只给 pid，要拿句柄得 `OpenProcess`。
+- **结束判定看进程集合是否空**，连续 3 个节拍仍为空才收尾：启动器型入口会「启动器退出、本体被它拉起」，立刻收尾会把一次游玩砍成几秒。
+- **作业管不住的进程按目录收编**：`JOB_OBJECT_LIMIT_BREAKAWAY_OK` 不开、子进程默认继承作业，正常派生的子进程逃不出去；但让 explorer 代劳新建的进程（机翻补丁启动器常见的自重启）父进程是 `explorer.exe`、天然在作业外，作业活跃进程随即归零。这类进程在作业归零或前台没命中时按「映像路径在安装项目录下且创建时间不早于本次启动（留 5 秒宽限）」补进集合，路径与创建时间由 `Toolhelp32Snapshot` 枚举 + `QueryFullProcessImageNameW` + `GetProcessTimes` 取。作业句柄得自己开：`std::process::Command` 只给 pid，要拿句柄得 `OpenProcess`。
 - **落盘时机**：前台状态翻转时立刻写，另有 30 个节拍的心跳兜底。前景时间只在 FishVN 在场时才可能增长，所以断电最多丢最后一个心跳周期、不会虚高；存活时间由起止时间戳相减，FishVN 不在场的那段必然少算。两种偏差都朝「少算」。
 - **孤儿收尾只在开库时做**（`sweep`）：把 `ended_at IS NULL` 的记录按 `last_seen_at` 结算。不能挪进 `launch_game` —— 那会把别的作品的进行中记录一起结算掉。
 - **状态自动迁移只在越过静默窗后**做一次「计划中 → 游玩中」：spawn 成功不等于游戏真的跑起来了，点一条失效的路径不该改写状态。
@@ -129,7 +129,7 @@ devhttp 的 parity 测试会比对 `COMMANDS` 与 `commands.rs` 声明的命令�
 
 - **热键注册**走 `tauri-plugin-global-shortcut`，在 `main.rs` setup 调 `rebind` 读配置注册一次，`update_config` 检测到 `hotkey_binding` 变化即先 `install` 注册成功、再写盘（devhttp 镜像同步）。注册失败不落库，避免前端回滚但磁盘已写入坏键。没有独立启用开关：binding 为 `None` 就不注册、有值就注册，清除即停；默认键见 `settings.rs::DEFAULT_HOTKEY_BINDING`（前端同值）。`validate_hotkey` 做「格式校验 + 试注册 + 立即释放」探测占用——系统没有 API 枚举所有进程的全局热键，只能试当前这一个；探测时若目标就是当前已注册键则直接放行，避免重复注册误报。注册在进程级，主窗口最小化后仍响应——这是避险键能藏住自己的前提，别改成窗口消息。组合键字符串由插件按 `global-hotkey` 的 `FromStr` 解析，前端 `lib/hotkey.js` 拼出同格式。
 - **全部最小化**用 `EnumWindows` 遍历可见且有标题的顶层窗口逐个 `SW_MINIMIZE`，含主窗口自己；不碰无标题的工具窗口。不做恢复，靠 Alt+Tab / 任务栏切回。
-- **失焦静音**用 WASAPI 按 PID：`CoCreateInstance` 建 `IMMDeviceEnumerator` → 默认渲染端 → `Activate::<IAudioSessionManager2>` → 枚举会话比 `GetProcessId` → `ISimpleAudioVolume::SetMute`。静音前记原状态到 `audio::ORIGINALS`，恢复时还原原状态（用户自己静音过的不会被取消）。挂点在 `sessions.rs::watch` 的 `in_front` 翻转：失焦时用 `JobObjectBasicProcessIdList` 枚举 job 内所有 PID 静音（覆盖启动器拉起本体），获焦与会话结束各恢复一次。Magpie 旁路进程不在 job 内、无音频会话，不参与。
+- **失焦静音**用 WASAPI 按 PID：`CoCreateInstance` 建 `IMMDeviceEnumerator` → 默认渲染端 → `Activate::<IAudioSessionManager2>` → 枚举会话比 `GetProcessId` → `ISimpleAudioVolume::SetMute`。静音前记原状态到 `audio::ORIGINALS`，恢复时还原原状态（用户自己静音过的不会被取消）。挂点在 `sessions.rs::watch` 的 `in_front` 翻转：失焦时对本次游玩的进程集合逐个静音（含作业外收编的进程），获焦与会话结束各恢复一次。Magpie 旁路进程不在集合内、无音频会话，不参与。
 - 每线程 COM 要 `CoInitializeEx(COINIT_APARTMENTTHREADED)` 并在退出时 `CoUninitialize`，用 RAII guard 管；`ISimpleAudioVolume::SetMute` 第二参是裸指针，传 `null`。
 - `MMDeviceEnumerator` 的 CLSID 是 `{BCDE0395-E52F-467C-8E3D-C4579291692E}`（末位 `2E`），写错一位 `CoCreateInstance` 就报 `REGDB_E_CLASSNOTREG (0x80040154)`，症状是"静音失败"且完全没有声音变化——`audio.rs` 有测试钉死这个 GUID。另外 `JobObjectBasicProcessIdList` 查询前**必须**把 `NumberOfAssignedProcesses` 设为 buffer 容量，否则枚举不到任何 PID（静音同样静默失效）。这两处都加过日志：失焦时打印枚举到的 PID、静音时打印匹配的会话数，排查先看这两条。
 
@@ -144,7 +144,7 @@ devhttp 的 parity 测试会比对 `COMMANDS` 与 `commands.rs` 声明的命令�
 - 通知走 `tauri-plugin-notification`，只在 Rust 侧使用，前端无通知能力。开发态 exe 在 `target/debug` 下插件不设 AUMID，通知显示 PowerShell 的名字与图标，这是官方已知行为；发布态取 `identifier`。系统勿扰与独占全屏会吞掉通知，只留日志。
 - 点击「截图已保存」通知会打开文件所在目录并选中该文件：`capture_hotkey::install_actions` 启动时注册全局 tap 回调，路径取 `LAST_SHOT`（最近一次成功截图），标题不匹配的通知不响应。通知进通知中心后点击不再上报，这是 Windows 的机制而非缺漏；注册回调后每条在屏通知各占一个等待线程，通知消失即退出。
 - 两个热键共用 `hotkey.rs` 的注册逻辑：`probe` 试注册并立即释放，`install` 先注销旧键、失败回滚旧键；各模块自己持有 `BINDING` 并传入各自的触发回调（藏屏 / 截图），`rebind` 启动时读配置。配置变更在 `update_config` 与 devhttp 镜像两处都调对应模块的 `install`，由 parity 测试守住。
-- 会话结束时 `Job` 完成端口投递 `ACTIVE_PROCESS_ZERO`（消息码 4，权威值见 Windows SDK `winnt.h`），watch 线程据此提前唤醒退出判定，最终在会话收尾处停掉截图跟踪；判定仍走 `active_processes()` 复核并保留 3 拍防抖，启动器拉起本体的短暂归零不会误结算。跟踪线程自身的失焦清理由 `LOST_TICKS` 兜底，不挂在归零事件上。
+- 会话结束时 `Job` 完成端口投递 `ACTIVE_PROCESS_ZERO`（消息码 4，权威值见 Windows SDK `winnt.h`），watch 线程据此提前唤醒退出判定，最终在会话收尾处停掉截图跟踪；判定仍复核进程集合并保留 3 拍防抖，启动器拉起本体的短暂归零不会误结算。跟踪线程自身的失焦清理由 `LOST_TICKS` 兜底，不挂在归零事件上。
 - 打开目录是通用能力，不绑截图：`reveal.rs` 的 `open` 按路径类型分发——目录直接 `explorer`，文件用 `explorer /select,` 打开所在目录并选中。命令 `open_path(path)` 只转发，空路径与不存在的路径报错作兜底；前端路径输入框右键菜单在空值时直接置灰这一项，正常流程不会触发错误。
 
 ### 任务事件

@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
@@ -7,21 +8,25 @@ use std::time::{Duration, Instant};
 use rusqlite::{params, Connection, OptionalExtension};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, DuplicateHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, WPARAM, WAIT_TIMEOUT,
-    DUPLICATE_SAME_ACCESS,
+    CloseHandle, DuplicateHandle, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, WPARAM,
+    WAIT_TIMEOUT, DUPLICATE_SAME_ACCESS,
+};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::IO::{
     CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED,
 };
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, SetInformationJobObject,
-    JobObjectAssociateCompletionPortInformation, JobObjectBasicAccountingInformation,
-    JobObjectBasicProcessIdList, QueryInformationJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
-    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST,
+    JobObjectAssociateCompletionPortInformation, JobObjectBasicProcessIdList,
+    QueryInformationJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
+    JOBOBJECT_BASIC_PROCESS_ID_LIST,
 };
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_SET_QUOTA, PROCESS_TERMINATE, QueryFullProcessImageNameW,
+    GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
+    QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GetForegroundWindow, GetWindowThreadProcessId, HWND_MESSAGE, PostMessageW,
@@ -51,6 +56,124 @@ const MAGPIE_HOTKEY_CLASS: &str = "Magpie_Hotkey";
 
 const COLUMNS: &str = "id, game_id, installation_id, started_at, last_seen_at, ended_at,
                        foreground_seconds, COALESCE(ended_at, last_seen_at) - started_at AS alive_seconds";
+
+const CREATE_SLACK: i64 = 5;
+
+#[derive(Clone)]
+pub struct GameScope {
+    dir: PathBuf,
+    since: i64,
+}
+
+impl GameScope {
+    pub fn new(dir: impl Into<PathBuf>, since: i64) -> Self {
+        Self {
+            dir: dir.into(),
+            since,
+        }
+    }
+
+    fn owns(&self, pid: u32) -> bool {
+        process_info(pid).is_some_and(|info| {
+            info.created_at + CREATE_SLACK >= self.since && is_under(&info.exe, &self.dir)
+        })
+    }
+}
+
+struct ProcessInfo {
+    exe: PathBuf,
+    created_at: i64,
+}
+
+fn process_info(pid: u32) -> Option<ProcessInfo> {
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let mut buf = vec![0u16; 1024];
+    let mut len = buf.len() as u32;
+    let named = unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(buf.as_mut_ptr()),
+            &mut len,
+        )
+    };
+    let mut created = FILETIME::default();
+    let mut exited = FILETIME::default();
+    let mut kernel = FILETIME::default();
+    let mut user = FILETIME::default();
+    let timed = unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) };
+    let _ = unsafe { CloseHandle(process) };
+    named.ok()?;
+    timed.ok()?;
+    Some(ProcessInfo {
+        exe: PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])),
+        created_at: filetime_unix(created),
+    })
+}
+
+fn filetime_unix(time: FILETIME) -> i64 {
+    let ticks = (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
+    (ticks / 10_000_000) as i64 - 11_644_473_600
+}
+
+fn is_under(path: &Path, dir: &Path) -> bool {
+    let mut root = dir.to_string_lossy().to_lowercase();
+    if !root.ends_with('\\') {
+        root.push('\\');
+    }
+    path.to_string_lossy().to_lowercase().starts_with(&root)
+}
+
+fn process_table() -> Vec<u32> {
+    let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
+        return Vec::new();
+    };
+    let mut entry = PROCESSENTRY32W {
+        dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+    let mut pids = Vec::new();
+    if unsafe { Process32FirstW(snapshot, &mut entry) }.is_ok() {
+        loop {
+            pids.push(entry.th32ProcessID);
+            if unsafe { Process32NextW(snapshot, &mut entry) }.is_err() {
+                break;
+            }
+        }
+    }
+    let _ = unsafe { CloseHandle(snapshot) };
+    pids
+}
+
+fn job_pids(job: HANDLE) -> Vec<u32> {
+    const MAX: usize = 512;
+    const HEADER: usize = std::mem::size_of::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
+    let mut buffer = vec![0u8; HEADER + MAX * std::mem::size_of::<usize>()];
+    let header = unsafe { &mut *buffer.as_mut_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>() };
+    header.NumberOfAssignedProcesses = MAX as u32;
+    let queried = unsafe {
+        QueryInformationJobObject(
+            Some(job),
+            JobObjectBasicProcessIdList,
+            buffer.as_mut_ptr().cast(),
+            buffer.len() as u32,
+            None,
+        )
+    };
+    if queried.is_err() {
+        return Vec::new();
+    }
+    let offset = std::mem::offset_of!(JOBOBJECT_BASIC_PROCESS_ID_LIST, ProcessIdList);
+    let count = header.NumberOfProcessIdsInList as usize;
+    (0..count)
+        .map(|i| unsafe {
+            *buffer
+                .as_ptr()
+                .add(offset + i * std::mem::size_of::<usize>())
+                .cast::<usize>()
+        } as u32)
+        .collect()
+}
 
 #[derive(Clone, serde::Serialize)]
 struct SessionStarted {
@@ -106,8 +229,8 @@ pub fn hwnd_pid(hwnd: HWND) -> u32 {
     pid
 }
 
-pub fn pid_is_game(pid: u32, job: HANDLE) -> bool {
-    pid != 0 && (pid_in_job(pid, job) || is_magpie_process(pid))
+pub fn pid_is_game(pid: u32, job: HANDLE, scope: &GameScope) -> bool {
+    pid != 0 && (pid_in_job(pid, job) || is_magpie_process(pid) || scope.owns(pid))
 }
 
 struct SendHandle(HANDLE);
@@ -174,48 +297,6 @@ impl Job {
         .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?;
         Ok(dup)
     }
-
-    fn process_ids(&self) -> Vec<u32> {
-        const MAX: usize = 512;
-        const HEADER: usize = std::mem::size_of::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
-        let mut buffer = vec![0u8; HEADER + MAX * std::mem::size_of::<usize>()];
-        let header = unsafe { &mut *buffer.as_mut_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>() };
-        header.NumberOfAssignedProcesses = MAX as u32;
-        let queried = unsafe {
-            QueryInformationJobObject(
-                Some(self.handle),
-                JobObjectBasicProcessIdList,
-                buffer.as_mut_ptr().cast(),
-                buffer.len() as u32,
-                None,
-            )
-        };
-        if queried.is_err() {
-            return Vec::new();
-        }
-        let offset = std::mem::offset_of!(JOBOBJECT_BASIC_PROCESS_ID_LIST, ProcessIdList);
-        let count = header.NumberOfProcessIdsInList as usize;
-        (0..count)
-            .map(|i| unsafe { *buffer.as_ptr().add(offset + i * std::mem::size_of::<usize>()).cast::<usize>() } as u32)
-            .collect()
-    }
-
-    fn active_processes(&self) -> u32 {
-        let mut info = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
-        let queried = unsafe {
-            QueryInformationJobObject(
-                Some(self.handle),
-                JobObjectBasicAccountingInformation,
-                std::ptr::from_mut(&mut info).cast(),
-                std::mem::size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
-                None,
-            )
-        };
-        match queried {
-            Ok(()) => info.ActiveProcesses,
-            Err(_) => 0,
-        }
-    }
 }
 
 impl Drop for Job {
@@ -279,6 +360,7 @@ pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHand
         .map(SendHandle);
 
     let started_at = now();
+    let scope = GameScope::new(dir.clone(), started_at);
     let session = PlaySession {
         id: new_id(),
         game_id: game_id.to_owned(),
@@ -305,16 +387,17 @@ pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHand
 
     if config.screenshot_hotkey_binding.is_some() && config.screenshot_dir.is_some() {
         if let Ok(job_handle) = duplicated_job(&job) {
-            crate::capture_dock::start(game_name.clone(), job_handle);
+            crate::capture_dock::start(game_name.clone(), job_handle, scope.clone());
         }
     }
 
     let watch_id = session.id.clone();
     let watch_game = game_id.to_owned();
     let watch_name = game_name.clone();
-    thread::spawn(move || watch(job, shared, watch_id, watch_game, watch_name, started_at, app));
+    let watch_scope = scope.clone();
+    thread::spawn(move || watch(job, shared, watch_id, watch_game, watch_name, watch_scope, app));
     if let (Some(path), Some(magpie_job)) = (magpie_path, magpie_job) {
-        thread::spawn(move || trigger_magpie(&path, magpie_job, magpie_mode));
+        thread::spawn(move || trigger_magpie(&path, magpie_job, magpie_mode, scope));
     }
     log::info!(target: "session", "游玩开始：{game_id} 会话 {}", session.id);
     Ok(session)
@@ -380,17 +463,18 @@ fn watch(
     session_id: String,
     game_id: String,
     game_name: String,
-    started_at: i64,
+    scope: GameScope,
     app: Option<AppHandle>,
 ) {
     let mut foreground = 0i64;
-    let mut alive_at = started_at;
+    let mut alive_at = scope.since;
     let mut idle = 0u32;
     let mut ticks = 0u32;
     let mut in_front = false;
     let mut confirmed = false;
     let mut muted = false;
     let mut tick_started = Instant::now();
+    let mut adopted: HashSet<u32> = HashSet::new();
 
     loop {
         let remaining = TICK.saturating_sub(tick_started.elapsed());
@@ -421,7 +505,23 @@ fn watch(
             continue;
         }
         tick_started = Instant::now();
-        if job.active_processes() == 0 {
+        let front_pid = foreground_pid();
+        let magpie_front = front_pid.is_some_and(is_magpie_process);
+        let mut pids: HashSet<u32> = job_pids(job.handle).into_iter().collect();
+        let mut front = magpie_front || front_pid.is_some_and(|pid| pids.contains(&pid));
+        if pids.is_empty() || !front {
+            for pid in process_table() {
+                if pids.contains(&pid) || !scope.owns(pid) {
+                    continue;
+                }
+                pids.insert(pid);
+                if adopted.insert(pid) {
+                    log::info!(target: "session", "收编作业外进程：{pid}");
+                }
+            }
+            front = magpie_front || front_pid.is_some_and(|pid| pids.contains(&pid));
+        }
+        if pids.is_empty() {
             idle += 1;
             if idle >= SETTLE_TICKS {
                 break;
@@ -431,17 +531,15 @@ fn watch(
         idle = 0;
         ticks += 1;
         alive_at = now();
-        let front = foreground_is_game(job.handle);
         if front {
             foreground += 1;
         }
         if front != in_front {
             if settings::current().mute_on_blur {
                 if !front {
-                    let pids = job.process_ids();
-                    log::debug!(target: "session", "游戏失焦，尝试静音 job 内 {} 个进程：{pids:?}", pids.len());
-                    for pid in pids {
-                        if let Err(e) = crate::audio::mute(pid) {
+                    log::debug!(target: "session", "游戏失焦，尝试静音 {} 个进程：{pids:?}", pids.len());
+                    for pid in &pids {
+                        if let Err(e) = crate::audio::mute(*pid) {
                             log::warn!(target: "session", "静音 {pid} 失败：{e}");
                         }
                     }
@@ -479,7 +577,7 @@ fn watch(
         let config = settings::current();
         let (seconds, metric) = match config.time_metric {
             TimeMetric::Foreground => (foreground, "前台"),
-            TimeMetric::Alive => (alive_at - started_at, "存活"),
+            TimeMetric::Alive => (alive_at - scope.since, "存活"),
         };
         log::info!(target: "session", "游玩结束：{game_id} {seconds} s（{metric}）");
         if let Err(e) = add_play_time(&conn, &game_id, seconds) {
@@ -607,8 +705,8 @@ fn is_magpie_process(pid: u32) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case("Magpie.exe"))
 }
 
-fn foreground_is_game(job: HANDLE) -> bool {
-    foreground_pid().is_some_and(|pid| pid_in_job(pid, job) || is_magpie_process(pid))
+fn foreground_is_game(job: HANDLE, scope: &GameScope) -> bool {
+    foreground_pid().is_some_and(|pid| pid_is_game(pid, job, scope))
 }
 
 fn resolve(conn: &Connection, game_id: &str) -> Result<(Installation, PathBuf, PathBuf)> {
@@ -743,18 +841,18 @@ fn split_command_line(raw: &str) -> Vec<String> {
     out
 }
 
-fn trigger_magpie(path: &Path, job: SendHandle, mode: MagpieMode) {
+fn trigger_magpie(path: &Path, job: SendHandle, mode: MagpieMode, scope: GameScope) {
     let Some(action) = mode.hotkey_action() else {
         return;
     };
     if !ensure_magpie_running(path) {
         return;
     }
-    if !wait_foreground_game(job.0, MAGPIE_WINDOW_TIMEOUT) {
+    if !wait_foreground_game(job.0, &scope, MAGPIE_WINDOW_TIMEOUT) {
         return;
     }
     thread::sleep(MAGPIE_SETTLE);
-    if !foreground_is_game(job.0) {
+    if !foreground_is_game(job.0, &scope) {
         return;
     }
     let _ = post_magpie_hotkey(action);
@@ -801,10 +899,10 @@ fn post_magpie_hotkey(action: i32) -> bool {
     unsafe { PostMessageW(Some(hwnd), WM_HOTKEY, WPARAM(action as usize), LPARAM(0)) }.is_ok()
 }
 
-fn wait_foreground_game(job: HANDLE, timeout: Duration) -> bool {
+fn wait_foreground_game(job: HANDLE, scope: &GameScope, timeout: Duration) -> bool {
     let deadline = Instant::now() + timeout;
     loop {
-        if foreground_is_game(job) {
+        if foreground_is_game(job, scope) {
             return true;
         }
         let now = Instant::now();
@@ -865,6 +963,45 @@ mod tests {
         ] {
             assert_eq!(split_command_line(input), expected, "{input:?}");
         }
+    }
+
+    #[test]
+    fn 目录归属按路径组件比较不误伤同前缀兄弟目录() {
+        let dir = Path::new(r"D:\Games\ワンナイトアフター");
+        for inside in [
+            r"D:\Games\ワンナイトアフター\OneNightAfter_cn.exe",
+            r"D:\games\ワンナイトアフター\bin\game.exe",
+            r"D:\Games\ワンナイトアフター\深层\子目录\x.exe",
+        ] {
+            assert!(is_under(Path::new(inside), dir), "{inside}");
+        }
+        for outside in [
+            r"D:\Games\ワンナイトアフター2\game.exe",
+            r"D:\Games\other\game.exe",
+            r"C:\WINDOWS\explorer.exe",
+            r"D:\Games\ワンナイトアフター",
+        ] {
+            assert!(!is_under(Path::new(outside), dir), "{outside}");
+        }
+    }
+
+    #[test]
+    fn 文件时间按百纳秒刻度换算成unix秒() {
+        let epoch = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        assert_eq!(filetime_unix(epoch), -11_644_473_600);
+        let second = FILETIME {
+            dwLowDateTime: 10_000_000,
+            dwHighDateTime: 0,
+        };
+        assert_eq!(filetime_unix(second) - filetime_unix(epoch), 1);
+        let high = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 1,
+        };
+        assert_eq!(filetime_unix(high) - filetime_unix(epoch), 429);
     }
 
     #[test]

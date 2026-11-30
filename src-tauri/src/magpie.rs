@@ -29,10 +29,10 @@ pub fn scaling_window() -> Option<HWND> {
     Some(hwnd)
 }
 
-pub fn read_scaling(hwnd: HWND, job: HANDLE) -> Option<Scaling> {
+pub fn read_scaling(hwnd: HWND, job: HANDLE, scope: &sessions::GameScope) -> Option<Scaling> {
     let src_raw = prop_isize(hwnd, w!("Magpie.SrcHWND"))?;
     let src = HWND(src_raw as *mut core::ffi::c_void);
-    if !sessions::pid_is_game(sessions::hwnd_pid(src), job) {
+    if !sessions::pid_is_game(sessions::hwnd_pid(src), job, scope) {
         return None;
     }
     let left = prop_isize(hwnd, w!("Magpie.DestLeft"))? as i32;
