@@ -13,6 +13,12 @@
 
   const items = $derived.by(() => {
     if (!menu) return [];
+    if (menu.kind === 'path') {
+      return [
+        { id: 'openPath', label: t('editMenu.openPath'), disabled: !menu.path },
+        { id: 'copy', label: t('editMenu.copy') },
+      ];
+    }
     if (menu.kind === 'editable') {
       const items = [
         { id: 'cut', label: t('editMenu.cut'), disabled: !menu.hasSelection },

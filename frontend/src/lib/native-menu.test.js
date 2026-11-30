@@ -110,3 +110,19 @@ test('普通输入框不识别为路径输入框', () => {
   expect(fire(field)).toBe(true);
   expect(currentEditMenu()?.isPathField).toBe(false);
 });
+
+test('带路径的按钮右键弹出路径菜单，整条路径进菜单', () => {
+  const btn = mount(content(), 'button', { 'data-path-reveal': '  C:\\Games\\ISLAND\\game.exe  ' });
+  const inner = mount(btn, 'span');
+
+  expect(fire(inner)).toBe(true);
+  expect(currentEditMenu()?.kind).toBe('path');
+  expect(currentEditMenu()?.path).toBe('C:\\Games\\ISLAND\\game.exe');
+});
+
+test('路径为空的按钮不弹菜单', () => {
+  const btn = mount(content(), 'button', { 'data-path-reveal': '   ' });
+
+  expect(fire(btn)).toBe(true);
+  expect(currentEditMenu()).toBe(null);
+});

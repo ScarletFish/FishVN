@@ -803,6 +803,7 @@
               class="detail-install detail-rise"
               style="animation-delay: 0.29s"
               data-tooltip={t('detail.installDefaultTip')}
+              data-path-reveal={launchPath}
               onclick={() => {
                 openForm(gameId, { tab: 'installations' });
               }}

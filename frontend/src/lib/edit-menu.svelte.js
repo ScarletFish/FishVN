@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import { toast } from './toast.svelte.js';
 
 const BLOCK = 'p, li, dd, dt, h1, h2, h3, h4, h5, h6, blockquote, pre, td, th';
+const PATH_SELECTOR = '[data-path-reveal]';
 const MARGIN = 8;
 
 let menu = $state(null);
@@ -31,6 +32,12 @@ function editableTarget(el) {
   return hit instanceof HTMLElement ? hit : null;
 }
 
+function revealTarget(el) {
+  const hit = el.closest?.(PATH_SELECTOR);
+  const path = (hit?.getAttribute('data-path-reveal') ?? '').trim();
+  return path ? { hit, path } : null;
+}
+
 function fieldSelection(el) {
   const range = fieldRange(el);
   if (range) return el.value.slice(range.start, range.end);
@@ -54,6 +61,21 @@ function fieldRange(el) {
 export function openEditMenuAt(event) {
   const el = event.target instanceof Element ? event.target : null;
   if (!el) return false;
+  const reveal = revealTarget(el);
+  if (reveal) {
+    targetEl = reveal.hit;
+    menu = {
+      x: event.clientX,
+      y: event.clientY,
+      kind: 'path',
+      hasSelection: false,
+      text: reveal.path,
+      range: null,
+      isPathField: false,
+      path: reveal.path,
+    };
+    return true;
+  }
   const editable = editableTarget(el);
   const inContent = Boolean(el.closest(CONTENT_SELECTOR));
   if (!editable && !inContent) return false;
