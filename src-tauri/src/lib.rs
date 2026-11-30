@@ -21,6 +21,7 @@ pub mod inspect;
 pub mod magpie;
 pub mod migrations;
 pub mod metadata;
+pub mod notify;
 pub mod query;
 pub mod reveal;
 pub mod screenshots;

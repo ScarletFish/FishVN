@@ -95,6 +95,7 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log_level())
@@ -201,6 +202,7 @@ fn main() {
             if let Err(e) = fishvn::capture_hotkey::rebind(app.handle()) {
                 log::warn!(target: "hotkey", "启动时截图热键注册失败，设置页可重新指定：{e}");
             }
+            fishvn::capture_hotkey::install_actions(app.handle());
 
             Ok(())
         })
