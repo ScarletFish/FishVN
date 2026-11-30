@@ -41,7 +41,7 @@
   import { syncShowCardTitle } from './lib/card-prefs.js';
   import { syncReduceMotion } from './lib/motion.js';
   import { getSidebarCollapsed, setSidebarCollapsed } from './lib/sidebar-pref.js';
-  import { navKeyIndex, isSidebarToggleKey } from './lib/shortcuts.js';
+  import { navKeyIndex, isSidebarToggleKey, isShortcutBlocked } from './lib/shortcuts.js';
   import { notifyConfigChanged } from './lib/config-events.js';
   import { getScrollViewport } from './lib/scrollbars.js';
   import { addGame } from './lib/add-game.svelte.js';
@@ -345,19 +345,14 @@
   }
 
   function onGlobalKeydown(event) {
-    const appBlocked = document.getElementById('app')?.inert;
+    if (isShortcutBlocked(event)) return;
     if (isSidebarToggleKey(event)) {
-      if (appBlocked) return;
       event.preventDefault();
       toggleSidebar();
       return;
     }
     const index = navKeyIndex(event, NAV.length);
     if (index === null) return;
-    const active = document.activeElement;
-    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable))
-      return;
-    if (appBlocked) return;
     if (document.querySelector('.titlebar__search.is-open')) return;
     event.preventDefault();
     goView(NAV[index].id);

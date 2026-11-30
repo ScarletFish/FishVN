@@ -7,6 +7,7 @@
   import { panelScrollbars } from '../../lib/scrollbars.js';
   import { LIBRARY_TAGS_CHANGED } from '../../lib/library-events.js';
   import { shouldReduceMotion } from '../../lib/motion.js';
+  import { isLayerOpen, isShortcutBlocked } from '../../lib/shortcuts.js';
 
   const CLOSE_MS = 180;
 
@@ -251,14 +252,14 @@
   }
 
   function onDocKeydown(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    const find = (e.ctrlKey || e.metaKey) && e.key === 'f';
+    if (find) {
       e.preventDefault();
-      openPanel();
+      if (!isLayerOpen()) openPanel();
       return;
     }
+    if (isShortcutBlocked(e)) return;
     if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
       e.preventDefault();
       openPanel();
     }

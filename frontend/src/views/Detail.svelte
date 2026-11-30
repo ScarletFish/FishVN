@@ -7,6 +7,7 @@
   import { joinLaunchPath } from '../lib/installations.js';
   import { bbcodeParagraphs } from '../lib/vn-merge.js';
   import { openExternal } from '../lib/open-external.js';
+  import { isShortcutBlocked } from '../lib/shortcuts.js';
   import { toast } from '../lib/toast.svelte.js';
   import { confirm } from '../lib/confirm.svelte.js';
   import { compactDuration, durationText } from '../lib/playtime.js';
@@ -524,9 +525,7 @@
 
   function handleNavKey(e) {
     if (!canNav) return;
-    if (addGame.formOpen) return;
-    const el = document.activeElement;
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+    if (isShortcutBlocked(e)) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       onnavigate?.(-1);

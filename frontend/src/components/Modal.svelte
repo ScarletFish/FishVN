@@ -1,4 +1,5 @@
 <script>
+  import { enterLayer } from '../lib/modal-layer.js';
   import { portal } from '../lib/portal.js';
 
   let {
@@ -13,12 +14,8 @@
   } = $props();
 
   $effect(() => {
-    const app = document.getElementById('app');
-    if (!app) return;
-    app.inert = open;
-    return () => {
-      app.inert = false;
-    };
+    if (!open) return;
+    return enterLayer();
   });
 
   async function close() {
@@ -50,6 +47,7 @@
   <div
     class="modal-overlay show"
     class:modal-overlay--split={asideOpen}
+    data-keyboard-layer=""
     use:portal
     onclick={onOverlayClick}
     role="presentation"

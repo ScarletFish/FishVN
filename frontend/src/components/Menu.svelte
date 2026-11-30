@@ -24,7 +24,7 @@
       {/snippet}
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal to="#modal-root">
-      <DropdownMenu.Content class="menu__list" align={align} sideOffset={4}>
+      <DropdownMenu.Content class="menu__list" data-keyboard-layer="" align={align} sideOffset={4}>
         {#each items as item (item.label)}
           <DropdownMenu.Item class="menu__item" onSelect={() => item.onclick()}>
             {item.label}

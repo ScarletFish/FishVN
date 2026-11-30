@@ -63,7 +63,9 @@
       if (el && !el.contains(event.target)) closeEditMenu();
     };
     const onKey = (event) => {
-      if (event.key === 'Escape') closeEditMenu();
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      closeEditMenu();
     };
     const onHide = () => closeEditMenu();
     window.addEventListener('mousedown', onDown, true);
@@ -84,6 +86,7 @@
     class="context-menu edit-menu"
     role="menu"
     tabindex="-1"
+    data-keyboard-layer=""
     bind:this={el}
     style:left="{pos.left}px"
     style:top="{pos.top}px"

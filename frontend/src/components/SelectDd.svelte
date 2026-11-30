@@ -48,7 +48,7 @@
         </button>
       {/snippet}
     </Select.Trigger>
-    <Select.ContentStatic class="select-dd-menu">
+    <Select.ContentStatic class="select-dd-menu" data-keyboard-layer="">
       {#each options as opt (opt.value)}
         <Select.Item
           value={opt.value}

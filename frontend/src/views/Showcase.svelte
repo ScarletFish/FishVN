@@ -12,6 +12,7 @@
   import { captureHero } from '../lib/hero-transition.js';
   import { shouldReduceMotion } from '../lib/motion.js';
   import { applyAmbience, buildShowcaseItems, stageDescriptor } from '../lib/showcase-items.js';
+  import { isShortcutBlocked } from '../lib/shortcuts.js';
   import { toast } from '../lib/toast.svelte.js';
   import {
     LIBRARY_CHANGED,
@@ -108,14 +109,8 @@
   }
 
   function onWindowKeydown(event) {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    const active = document.activeElement;
-    if (
-      active &&
-      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)
-    )
-      return;
-    if (document.getElementById('app')?.inert) return;
+    if (isShortcutBlocked(event)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (!items.length) return;
 
     if (event.key === 'Enter') {

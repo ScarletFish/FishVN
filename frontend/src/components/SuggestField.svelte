@@ -105,7 +105,7 @@
     </button>
   </div>
   {#if open}
-    <div class="suggest-field__menu" use:panelScrollbars>
+    <div class="suggest-field__menu" data-keyboard-layer="" use:panelScrollbars>
       {#if filtered.length === 0}
         <p class="suggest-field__empty">{t('suggestField.empty')}</p>
       {:else}

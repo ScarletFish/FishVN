@@ -23,7 +23,7 @@
 </script>
 
 <DatePicker.Portal to="#modal-root">
-  <DatePicker.Content class="cal-pop" sideOffset={6}>
+  <DatePicker.Content class="cal-pop" data-keyboard-layer="" sideOffset={6}>
     <DatePicker.Calendar>
       {#snippet children({ months, weekdays })}
         <div class="cal-pop__head">
@@ -40,7 +40,7 @@
                 {/snippet}
               </Select.Trigger>
               <Select.Portal to="#modal-root">
-                <Select.Content class="cal-pop__menu" align="start" sideOffset={4}>
+                <Select.Content class="cal-pop__menu" data-keyboard-layer="" align="start" sideOffset={4}>
                   <Select.Viewport class="cal-pop__viewport">
                     {#each YEAR_OPTIONS as opt (opt.value)}
                       <Select.Item
@@ -67,7 +67,7 @@
                 {/snippet}
               </Select.Trigger>
               <Select.Portal to="#modal-root">
-                <Select.Content class="cal-pop__menu" align="start" sideOffset={4}>
+                <Select.Content class="cal-pop__menu" data-keyboard-layer="" align="start" sideOffset={4}>
                   <Select.Viewport class="cal-pop__viewport">
                     {#each MONTH_OPTIONS as opt (opt.value)}
                       <Select.Item

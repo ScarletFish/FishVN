@@ -52,7 +52,7 @@
 
 <ContextMenu.Root>
   <ContextMenu.Portal to="#modal-root">
-    <ContextMenu.Content class="context-menu context-menu--panel" strategy="fixed" sideOffset={2}>
+    <ContextMenu.Content class="context-menu context-menu--panel" data-keyboard-layer="" strategy="fixed" sideOffset={2}>
       <div class="context-menu__heading">{t('gameForm.ambience.source')}</div>
       {#key menuKey}
         <div

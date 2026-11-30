@@ -65,6 +65,7 @@
   <div class="hotkey-field-line">
     <div class="hotkey-field" bind:this={fieldEl} tabindex="0" role="button" aria-label={t(label)}
       class:recording class:unset={!recording && !parts}
+      data-keyboard-layer={recording ? '' : undefined}
       onclick={recording ? undefined : start} onkeydown={onKeydown}>
       {#if recording}
         <span class="hotkey-field__recording">{t('settings.hotkeyRecording')}</span>
