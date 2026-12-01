@@ -108,7 +108,7 @@
     padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
-    background: var(--bg-surface);
+    background: var(--bg-sunken);
     cursor: pointer;
     transition: border-color var(--duration-fast) var(--ease-out);
   }

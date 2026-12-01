@@ -114,7 +114,7 @@
 
 .titlebar__search.is-open {
   width: 20rem;
-  background: color-mix(in srgb, var(--bg-raised) 55%, transparent);
+  background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
 

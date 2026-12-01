@@ -21,7 +21,7 @@
   width: 100%;
   aspect-ratio: 208 / 300;
   overflow: hidden;
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   padding: 0;

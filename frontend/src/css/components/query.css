@@ -71,7 +71,7 @@ body.is-col-resizing {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-default);
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   transition:
@@ -87,7 +87,6 @@ body.is-col-resizing {
 
 .query-side input[type='text']:focus,
 .query-side input[type='number']:focus {
-  background: var(--bg-raised);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }

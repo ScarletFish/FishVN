@@ -13,7 +13,7 @@
   max-width: 24rem;
   height: 4px;
   overflow: hidden;
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border-radius: var(--radius-pill);
 }
 

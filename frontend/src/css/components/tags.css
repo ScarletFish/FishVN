@@ -3,7 +3,7 @@
   max-height: 200px;
   padding: var(--space-150) var(--space-3);
   overflow-y: auto;
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   transition:
@@ -95,7 +95,6 @@
 }
 
 .tag-input:focus-within {
-  background: var(--bg-raised);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
@@ -282,7 +281,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-md);
   color: var(--fg-default);
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   transition:
@@ -296,7 +295,6 @@
 }
 
 .tag-picker__search:focus {
-  background: var(--bg-raised);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
   outline: none;

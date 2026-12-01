@@ -119,7 +119,7 @@
   }
 
   .selection-copy:hover {
-    background: var(--bg-raised);
+    background: var(--bg-hover);
   }
 
   @keyframes selection-copy-in {

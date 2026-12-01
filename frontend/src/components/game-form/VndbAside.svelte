@@ -121,7 +121,7 @@
     overflow: hidden;
     height: var(--space-075);
     margin-top: var(--space-2);
-    background: var(--bg-surface);
+    background: var(--bg-sunken);
     border-radius: var(--radius-pill);
   }
 

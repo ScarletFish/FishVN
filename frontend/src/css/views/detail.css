@@ -431,7 +431,6 @@ button.info-rating {
 
 .detail-char-card:hover {
   border-color: var(--border-strong);
-  background: var(--bg-raised);
 }
 
 .detail-char-card.expanded {
@@ -957,7 +956,7 @@ button.info-rating {
 
 .detail-notes-edit:hover {
   color: var(--fg-default);
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 .detail-notes-saved {
@@ -1010,7 +1009,7 @@ button.info-rating {
   font-size: var(--text-md);
   line-height: 1.7;
   color: var(--fg-default);
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 0;
   border-radius: var(--radius-sm);
   box-shadow: 0 0 0 1px var(--border-default);
@@ -1025,7 +1024,6 @@ button.info-rating {
 }
 
 .detail-notes-input:focus {
-  background: var(--bg-raised);
   box-shadow: 0 0 0 1px var(--border-strong);
   outline: none;
 }

@@ -52,7 +52,7 @@
   align-items: center;
   cursor: pointer;
   box-sizing: border-box;
-  background: var(--bg-page);
+  background: var(--bg-track);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-pill);
   transition:

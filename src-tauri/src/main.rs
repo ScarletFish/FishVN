@@ -86,10 +86,14 @@ fn reveal_main(app: &tauri::AppHandle) {
 
 fn main() {
     let started = std::time::Instant::now();
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+    #[cfg(not(debug_assertions))]
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             reveal_main(app);
-        }))
+        }));
+    #[cfg(debug_assertions)]
+    let builder = tauri::Builder::default();
+    builder
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -123,7 +127,7 @@ fn main() {
             let window_color = if dark {
                 tauri::window::Color(0x12, 0x12, 0x12, 0xff)
             } else {
-                tauri::window::Color(0xf1, 0xf0, 0xec, 0xff)
+                tauri::window::Color(0xf9, 0xf9, 0xf4, 0xff)
             };
             if let Some(window) = main_window {
                 let _ = window.set_background_color(Some(window_color));

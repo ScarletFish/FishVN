@@ -67,9 +67,13 @@
 
 | 用途 | token |
 |---|---|
-| 页面底 / 侧栏 | `--bg-page` / `--bg-modal` |
-| 常规表面 / 卡片 / 输入框底 | `--bg-surface` |
-| 抬起的块（卡片常态、浮层锚） | `--bg-raised` |
+| 页面底 | `--bg-page` |
+| 侧栏 | `--bg-sidebar` |
+| 弹窗底 | `--bg-modal` |
+| 常规表面 / 卡片 | `--bg-surface` |
+| 凹槽（输入框、内嵌块） | `--bg-sunken` |
+| 开关轨道 | `--bg-track` |
+| 抬起的块（按钮、浮层锚） | `--bg-raised` |
 | 浮层（菜单 / 下拉 / 弹窗内容） | `--bg-floating` |
 | hover / 按下蒙版（压暗） | `--bg-hover` |
 | 选中（accent 身份） | `--bg-selected` + `--accent-border` |
@@ -82,8 +86,8 @@
 - 选中用 `--bg-selected` 淡染 + `--accent-border` 描边表达身份。
 - **封面缩略图的选中卡用 2px 实色 `--accent` 边框**（详情页角色卡、角色编辑表单的角色卡），淡染配 `--accent-bg`。这类卡片的底色被封面 `img` 盖住，淡染读不出来，描边是唯一看得见的身份信号；1px 的 `--accent-border` 只混了 25% accent（深色 16%），压在图片边缘旁边分不清边界。
 - 缩略图卡的选中描边写在 `border` 上：滚动容器的 `overflow-x: auto` 会把未声明的 `overflow-y` 补成 `auto`，外扩的 `box-shadow: 0 0 0 2px` 因此被裁掉上下两段、只剩左右；换 `inset` 阴影又会被封面 `img` 盖住（`inset` 绘在背景之上、内容之下），观感仍是 1px。全局 `border-box` 让加粗不撑大卡片，圆角也随卡片自身。
-- 表单字段（输入框、标签输入框等）hover 只动边框，`focus` / `:focus-within` 才升 `--bg-raised` + `--shadow-sm`。
+- 表单字段（输入框、标签输入框等）底取 `--bg-sunken`；hover 与 focus 都只动边框（focus 加深到 `--border-strong` 并补 `--shadow-sm`），交互态不换底色。
 - 下拉 / 菜单：触发器（按钮）走 `--bg-hover` 压暗，弹出菜单走 `--bg-floating`。
-- 标签页选中指示用 accent 下划线。段控的选中是取值不是身份，不吃 accent；accent 留给侧栏 active、焦点环与 VNDB 选中卡。段控容器不上色 —— 与周围同层，选中格吃 `--bg-seg-thumb` 并投 `--seg-thumb-shadow` 浮起，悬停格走 `--bg-hover`。两套主题的差别只在明度空间：深色底到选中格有 12 个 L\*，浅色只有 3，所以浅色靠阴影补、深色靠明度本身且阴影取 `none`（`--shadow-sm` 在深色是浮层用的 50% 黑，套到一条矮控件上会糊出一圈黑边）。别把容器压暗去做「槽」：那会让整条控件比周围低一层，读作凹槽；也别给选中格加描边，容器已有一圈边框，格内再来一道只有右边会露出来。
+- 标签页选中指示用 accent 下划线。段控的选中是取值不是身份，不吃 accent；accent 留给侧栏 active、焦点环与 VNDB 选中卡。段控容器不上色 —— 与周围同层，选中格吃 `--bg-seg-thumb`，悬停格走 `--bg-hover`。两套主题只差明度：浅色 8%、深色 12% 的对比色叠加，明度差即对比，`--seg-thumb-shadow` 两个主题都是 `none`。别把容器压暗去做「槽」：那会让整条控件比周围低一层，读作凹槽；也别给选中格加描边，容器已有一圈边框，格内再来一道只有右边会露出来。
 - 已添加的「内容」类胶囊（tag 芯片）恒定背景用 `--bg-hover`，比容器深一档，hover 时仍保持边界（与只读 `.pill--tag` 同款）。
 - **可点击元素的 hover 分两套，按形态选**：文本流型（正文外链、角色声优名、文字按钮）用下划线——恒有下划线时由 35% 转 `currentColor`，静态不带的用 `text-decoration-color: transparent` 起手、hover 转实，两者都不改布局；块型（标签、特征、`+N` 药丸）用 `--bg-hover-strong` 底 + 字色升 `--fg-default`。别让正文里的链接只靠字色深浅区分，也别给行内文字加底色块。

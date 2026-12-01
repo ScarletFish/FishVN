@@ -14,7 +14,7 @@
   font-size: var(--text-md);
   color: var(--fg-default);
   text-align: left;
-  background: var(--bg-surface);
+  background: var(--bg-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -38,7 +38,6 @@
 
 .select-dd-trigger:focus-visible {
   outline: none;
-  background: var(--bg-raised);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }

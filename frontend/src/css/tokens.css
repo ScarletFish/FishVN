@@ -89,27 +89,30 @@ body {
 
 /* === L1 primitives === */
 :root {
-  /* 中性：表面用，暖调 */
+  /* 中性：表面用。编号越大越深，浅色按 10→250 逐档压暗 */
   --gray-10:  #fefefb;
-  --gray-25:  #fcfbf7;
-  --gray-50:  #f7f6f1;
-  --gray-100: #f3f1ec;
-  --gray-200: #f1f0ec;
-  --gray-400: #d8d6d1;
+  --gray-25:  #fdfcf9;
+  --gray-50:  #fcfcf7;
+  --gray-75:  #fbfaf6;
+  --gray-100: #f9f9f4;
+  --gray-150: #f3f4ee;
+  --gray-250: #eeefe9;
+  --gray-300: #e3e3df;
   --gray-700: #333333;
   --gray-750: #3d3d3d;
   --gray-800: #272727;
   --gray-850: #1f1f1f;
+  --gray-875: #1a1a1a;
   --gray-900: #161616;
   --gray-950: #121212;
 
-  /* 前景文字用：950/700/500 走浅色暖沙，100/300/400 走深色中性 */
-  --sand-100: #ececec;
-  --sand-300: #b4b4b4;
-  --sand-400: #969696;
-  --sand-500: #6b6763;
-  --sand-700: #4a4642;
-  --sand-950: #1a1816;
+  /* 前景文字用：950/700/500 走浅色冷灰，100/300/400 走深色中性 */
+  --neutral-100: #ececec;
+  --neutral-300: #b4b4b4;
+  --neutral-400: #969696;
+  --neutral-500: #5f5f6a;
+  --neutral-700: #45454f;
+  --neutral-950: #2c2c36;
 
   /* 红：仅 accent 一族 */
   --red-300: #dd6079;
@@ -158,27 +161,29 @@ body {
 
 /* === L2 semantic · 浅色 === */
 :root {
-  /* 背景 —— 单调递增：越上浮越亮，两个主题同向。
-     浅色下相邻档明度差拉到 4–5，层级可读；浮起仍由边框与阴影承担。 */
-  --bg-sidebar: var(--gray-200); /* 侧栏：导航 chrome，与内容区并列 */
-  --bg-page: var(--gray-200); /* 页面底 */
-  --bg-modal: var(--gray-100); /* 弹窗底 */
-  --bg-surface: var(--gray-50); /* 卡片、面板、弹窗内的块与输入框 */
+  /* 背景 —— 浅色自暗到亮分档：凹槽 < 侧栏 < 画布 < 弹窗 < 卡片 < 按钮 < 浮层。
+     相邻档相差不到 2 个 L*，边界主要靠描边；深色仍是越上浮越亮。 */
+  --bg-sidebar: var(--gray-150); /* 侧栏：导航 chrome，压画布一档 */
+  --bg-page: var(--gray-100); /* 页面底 */
+  --bg-modal: var(--gray-75); /* 弹窗底 */
+  --bg-surface: var(--gray-50); /* 卡片、面板 */
+  --bg-sunken: var(--gray-250); /* 输入框、内嵌块：凹进画布 */
+  --bg-track: var(--gray-300); /* 开关轨道：面积小，比凹槽再深一档才读得出 */
   --bg-raised: var(--gray-25); /* 按钮、下拉、tooltip */
   --bg-floating: var(--gray-10); /* Toast：压页面或弹窗，靠阴影与边框分层 */
-  --bg-hover: color-mix(in srgb, var(--ink-black) 6%, transparent);
-  --bg-hover-strong: color-mix(in srgb, var(--ink-black) 12%, transparent);
-  --bg-selection: color-mix(in srgb, var(--ink-black) 22%, transparent);
+  --bg-hover: color-mix(in srgb, var(--ink-black) 4%, transparent);
+  --bg-hover-strong: color-mix(in srgb, var(--ink-black) 8%, transparent);
+  --bg-selection: color-mix(in srgb, var(--ink-black) 12%, transparent);
   --bg-selected: color-mix(in srgb, var(--accent) 18%, transparent);
   /* 段控件：容器不上色，与周围同层；选中格向反方向明度走一档（浅压暗 / 深提亮），
-     两主题同为 12% 对比色叠加，明度差即对比，不吃阴影 */
+     浅色 8%、深色 12% 的对比色叠加，明度差即对比，不吃阴影 */
   --bg-seg-thumb: var(--bg-hover-strong);
   --seg-thumb-shadow: none;
 
   /* 前景 */
-  --fg-default: var(--sand-950);
-  --fg-secondary: var(--sand-700);
-  --fg-muted: var(--sand-500);
+  --fg-default: var(--neutral-950);
+  --fg-secondary: var(--neutral-700);
+  --fg-muted: var(--neutral-500);
   --fg-on-accent: var(--ink-white);
   /* 横幅压图文字：背景明度由图片决定，标题拉到近极值，副标题统一取 72%（两主题同值），
      层级主要靠字号、字重与斜体，不靠把副标题压到读不清 */
@@ -212,8 +217,8 @@ body {
   --info: var(--violet-400);
 
   /* 边框 */
-  --border-default: color-mix(in srgb, var(--ink-black) 12%, transparent);
-  --border-strong: color-mix(in srgb, var(--ink-black) 22%, transparent);
+  --border-default: color-mix(in srgb, var(--ink-black) 7.5%, transparent);
+  --border-strong: color-mix(in srgb, var(--ink-black) 18%, transparent);
   /* 焦点环取中性墨色，与 accent 分开：accent 留给操作类语义 */
   --focus-ring: color-mix(in srgb, var(--ink-black) 65%, transparent);
 
@@ -247,8 +252,8 @@ body {
   --scrollbar-thumb: color-mix(in srgb, var(--fg-muted) 60%, var(--bg-surface));
 
   /* 高度 */
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--ink-black) 4%, transparent);
-  --shadow-md: 0 2px 4px color-mix(in srgb, var(--ink-black) 4%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--ink-black) 6%, transparent);
+  --shadow-md: 0 2px 4px color-mix(in srgb, var(--ink-black) 6%, transparent);
   /* 浮层：接触阴影定边界 + 环境阴影定高度 */
   --shadow-raised: 0 1px 2px color-mix(in srgb, var(--ink-black) 5%, transparent),
     0 8px 24px color-mix(in srgb, var(--ink-black) 10%, transparent);
@@ -260,20 +265,22 @@ body {
   --bg-sidebar: color-mix(in srgb, var(--ink-black) 25%, var(--gray-950));
   --bg-page: var(--gray-950);
   --bg-surface: var(--gray-850);
+  --bg-sunken: var(--gray-875);
+  --bg-track: var(--gray-950);
   --bg-raised: var(--gray-800);
   --bg-modal: var(--gray-800);
   --bg-floating: var(--gray-750);
   --bg-hover: color-mix(in srgb, var(--ink-white) 6%, transparent);
   --bg-hover-strong: color-mix(in srgb, var(--ink-white) 12%, transparent);
-  --bg-selection: color-mix(in srgb, var(--ink-white) 22%, transparent);
+  --bg-selection: color-mix(in srgb, var(--ink-white) 12%, transparent);
   --bg-selected: color-mix(in srgb, var(--accent) 18%, transparent);
   /* 段控件：容器即弹窗底，选中格提亮一档；暗底上明度空间足够，不吃阴影 */
   --bg-seg-thumb: var(--bg-hover-strong);
   --seg-thumb-shadow: none;
 
-  --fg-default: var(--sand-100);
-  --fg-secondary: var(--sand-300);
-  --fg-muted: var(--sand-400);
+  --fg-default: var(--neutral-100);
+  --fg-secondary: var(--neutral-300);
+  --fg-muted: var(--neutral-400);
   --fg-on-accent: var(--ink-white);
   /* 副标题与浅色同取 72%，两主题的主次落差一致；深色若跟着标题一起压到近白，
      副标题会抢过标题。透明白随背景明度自适应：亮区更实、暗区更透。 */

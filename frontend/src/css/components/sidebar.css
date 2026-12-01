@@ -1,6 +1,6 @@
 .sidebar {
   width: var(--sidebar-w);
-  background: var(--bg-page);
+  background: var(--bg-sidebar);
   border-right: 1px solid var(--border-default);
   display: flex;
   flex-direction: column;
