@@ -27,7 +27,7 @@ commit_parsers = [
   { message = "^fix", group = "🐛 修复" },
   { message = "^perf", group = "🔧 变更 / 优化" },
   { message = "^refactor", group = "🔧 变更 / 优化" },
-  { message = "^docs", group = "📚 文档" },
+  { message = "^docs", skip = true },
   { message = "^chore", group = "🧹 维护" },
   { message = "^style", skip = true },
   { message = "^test", skip = true },
