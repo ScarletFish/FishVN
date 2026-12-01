@@ -411,7 +411,8 @@ body {
 :root {
   --sidebar-w: 3.75rem;   /* 60px  侧栏图标条 */
   --titlebar-h: 2.125rem; /* 34px  标题栏 */
-  --card-w: 17.3125rem;   /* 277px  封面墙卡宽，固定 */
+  --card-w: 15rem;        /* 240px  封面墙卡宽，固定 */
+  --detail-cover-w: 17.3125rem;
   --detail-block-h: 20rem; /* 320px  详情页分区内容区高度档，超出在块内滚动 */
   --cover-thumb-w: 5.625rem;
   --showcase-thumb-w: clamp(8.5rem, 13vw, 12.5rem);
@@ -434,7 +435,7 @@ body {
   --gap: var(--space-4);
 }
 
-/* 窄档：主内容区 < 1220 时基准降到 200px，内容区 1155 也能排 5 列 */
+/* 窄档：主内容区 < 1072 时基准降到 200px，内容区 1007 也能排 4 列 */
 :root[data-narrow] {
   --card-w: 200px;
 }
