@@ -9,6 +9,12 @@
 - **`theme.js`**：运行时切换只在 `theme.js`，首帧另由 `index.html` 内联脚本按同一套解析定（两边必须一致）。落定深浅的 `paint` 同时广播给 `subscribeTheme` 的订阅者：组件要知道当前深浅就订这个，别自己读 `data-theme`、也别另挂 `MutationObserver`，否则设置页改主题、系统深浅切换这两条路都会漏。侧栏的日夜按钮即此用法。
 - **`card-prefs.js`**：封面卡片的标题常显开关，存 `fishvn.cardTitle`，生效方式是给根元素挂 `data-card-title`，样式只认这个属性。与 `theme.js` 同属本地偏好、不进后端配置——只影响本机展示，不需要跨端同步。关闭时删掉属性而不是写成 `'off'`，与 `theme.js` 浅色删 `data-theme` 同一写法，CSS 里也就只有 `'on'` 一个取值要判断。
 
+## 色值校准
+
+深色强调色提亮时保住色度（OKLCH 的 C），不靠混白。混白会同时压低饱和度与色相，深色下表现为发粉：饱和度掉两成时，提亮幅度再小也已经不是同一个色。
+
+主按钮 hover 的明度落差取 0.03～0.05，色度不变。
+
 ## 字体
 
 拉丁走 DM Sans：可变字体拉丁子集打包在 `assets/fonts/dm-sans-latin.woff2`（OFL 许可文本同目录存放），`fonts.css` 声明 `@font-face`，字重轴 100–1000 全覆盖，新字重直接取用。CJK 走 `@fontsource-variable/noto-sans-sc`（OFL，族名 `Noto Sans SC Variable`）：101 个按 `unicode-range` 切片的可变字体，在 `fonts.css` 里 `@import`，构建时进 `dist`，浏览器按用到的字符取片；升级换版本即换包。`--font-sans` 中 CJK 族排在系统字体之前；两族之外的字符（斜体、扩展区汉字）回落字体栈里的系统字体。
