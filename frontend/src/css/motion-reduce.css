@@ -37,6 +37,6 @@
   animation: none;
 }
 
-:root[data-reduce-motion='on'] .settings-nav__indicator {
-  transition: opacity var(--duration-fast) var(--ease-out);
+:root[data-reduce-motion='on'] .ripple {
+  animation-duration: 1ms;
 }

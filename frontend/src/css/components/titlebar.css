@@ -69,7 +69,7 @@
 }
 
 .titlebar__sidebar-toggle.is-collapsed {
-  color: var(--accent);
+  color: var(--fg-default);
 }
 
 .titlebar__back {

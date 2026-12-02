@@ -45,31 +45,20 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
 }
 
 
 
-.nav-btn:hover {
-  background: var(--bg-hover);
-  color: var(--accent);
-}
-
-.nav-btn.active,
+.nav-btn:hover,
 .nav-btn.active:hover {
-  color: var(--accent);
-  background: none;
+  background: var(--bg-nav-hover);
+  color: var(--fg-default);
 }
 
-.nav-btn.active::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2px;
-  height: 20px;
-  background: var(--accent);
-  border-radius: var(--radius-pill);
+.nav-btn.active {
+  background: var(--bg-nav-active);
+  color: var(--fg-default);
 }
 
 .nav-btn__dot {

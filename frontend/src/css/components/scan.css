@@ -145,7 +145,7 @@
 
 .scan-row__browse:focus-visible {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
   color: var(--fg-default);
 }
 

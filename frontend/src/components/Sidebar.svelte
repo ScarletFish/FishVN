@@ -1,5 +1,6 @@
 <script>
   import Icon from './Icon.svelte';
+  import { ripple } from '../lib/ripple.js';
 
   let { items = [], bottom = [], current = $bindable(), onnavigate, collapsed = false } = $props();
 </script>
@@ -14,6 +15,7 @@
         data-tip-key={i + 1}
         aria-label={item.label}
         aria-current={current === item.id ? 'page' : undefined}
+        use:ripple
         onmousedown={(event) => event.preventDefault()}
         onclick={() => {
           onnavigate?.();
@@ -36,6 +38,7 @@
         data-tip={item.label}
         aria-label={item.label}
         aria-current={current === item.id ? 'page' : undefined}
+        use:ripple
         onmousedown={(event) => event.preventDefault()}
         onclick={item.onclick}
       >

@@ -87,7 +87,7 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: var(--accent-bar-w);
+  width: var(--section-bar-w);
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
 

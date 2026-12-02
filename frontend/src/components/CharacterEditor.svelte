@@ -1073,7 +1073,7 @@
   }
 
   .char-card.expanded {
-    border: 2px solid var(--accent);
+    border: 2px solid var(--fg-default);
   }
 
   .char-card--add {

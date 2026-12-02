@@ -98,3 +98,10 @@
     0 0 0 var(--space-050) var(--accent-bg),
     0 var(--space-075) var(--space-2) var(--accent-border);
 }
+
+[data-theme="dark"] .btn-primary:hover {
+  box-shadow:
+    0 0 0 var(--space-050) color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 var(--space-3) color-mix(in srgb, var(--accent) 38%, transparent),
+    0 var(--space-1) var(--space-4) color-mix(in srgb, var(--accent) 22%, transparent);
+}

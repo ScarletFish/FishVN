@@ -434,8 +434,7 @@ button.info-rating {
 }
 
 .detail-char-card.expanded {
-  border: 2px solid var(--accent);
-  background: var(--accent-bg);
+  border: 2px solid var(--fg-default);
 }
 
 .detail-char-portrait {

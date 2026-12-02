@@ -70,9 +70,9 @@
   left: 0;
   top: var(--space-1);
   bottom: var(--space-1);
-  width: var(--accent-bar-w);
+  width: var(--section-bar-w);
   border-radius: var(--radius-xs);
-  background: var(--accent);
+  background: var(--fg-muted);
 }
 
 .dashboard-status-section {
@@ -171,7 +171,7 @@
 }
 
 .continue-card:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

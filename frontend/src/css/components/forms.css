@@ -389,7 +389,7 @@
 }
 
 .vndb-test-invalid {
-  color: var(--accent);
+  color: var(--error);
 }
 
 .vndb-token-status {
@@ -839,13 +839,13 @@
 }
 
 .form-hint--error {
-  color: var(--accent);
+  color: var(--error);
 }
 
 .form-group input.is-invalid,
 .form-group input.is-invalid:hover,
 .form-group input.is-invalid:focus {
-  border-color: var(--accent);
+  border-color: var(--error);
 }
 
 .form-hint-link {
@@ -979,7 +979,7 @@
 }
 
 .seg-radio-item:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -1004,8 +1004,8 @@
 }
 
 .checkbox:focus-visible {
-  outline: none;
-  border-color: var(--accent);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .checkbox:checked {
@@ -1216,7 +1216,7 @@
 }
 
 .status-dot--invalid {
-  background: var(--accent);
+  background: var(--error);
 }
 
 .backup-list {
@@ -1305,7 +1305,7 @@
 }
 
 .font-scale-slider:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 

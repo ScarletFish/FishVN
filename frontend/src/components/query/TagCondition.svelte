@@ -54,16 +54,16 @@
 </script>
 
 <div class="tag-cond">
-  <div class="tag-cond__modes" role="radiogroup" aria-label={t('query.mode')}>
+  <div class="seg" role="radiogroup" aria-label={t('query.mode')}>
     <button
       type="button"
-      class="tag-cond__mode"
+      class="seg__item"
       class:is-active={tags.mode === 'any'}
       onclick={() => (tags.mode = 'any')}
     >{t('query.modeAny')}</button>
     <button
       type="button"
-      class="tag-cond__mode"
+      class="seg__item"
       class:is-active={tags.mode === 'all'}
       onclick={() => (tags.mode = 'all')}
     >{t('query.modeAll')}</button>

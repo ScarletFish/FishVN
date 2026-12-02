@@ -115,7 +115,7 @@ body {
   --neutral-950: #2c2c36;
 
   /* 红：仅 accent 一族 */
-  --red-300: #dd6079;
+  --red-300: #f34c68;
   --red-500: #e04560;
   --red-600: #e13a5a;
   --red-700: #c92a4a;
@@ -123,7 +123,6 @@ body {
   /* 强调色系：与红同构，深色取 600/300（个别族按现值就近取名），浅色取 700/500（琥珀 700 压得过暗，取 600/400） */
   --amber-300: #f0c040;
   --amber-400: #e0ac1c;
-  --amber-500: #c4a030;
   --amber-600: #d4a017;
   --amber-700: #967a0e;
   --ocean-300: #38bdf8;
@@ -174,6 +173,8 @@ body {
   --bg-hover: color-mix(in srgb, var(--ink-black) 4%, transparent);
   --bg-hover-strong: color-mix(in srgb, var(--ink-black) 8%, transparent);
   --bg-selection: color-mix(in srgb, var(--ink-black) 12%, transparent);
+  --bg-nav-active: color-mix(in srgb, var(--ink-black) 7%, transparent);
+  --bg-nav-hover: color-mix(in srgb, var(--ink-black) 12%, transparent);
   --bg-selected: color-mix(in srgb, var(--accent) 18%, transparent);
   /* 段控件：容器不上色，与周围同层；选中格向反方向明度走一档（浅压暗 / 深提亮），
      浅色 8%、深色 12% 的对比色叠加，明度差即对比，不吃阴影 */
@@ -273,6 +274,8 @@ body {
   --bg-hover: color-mix(in srgb, var(--ink-white) 6%, transparent);
   --bg-hover-strong: color-mix(in srgb, var(--ink-white) 12%, transparent);
   --bg-selection: color-mix(in srgb, var(--ink-white) 12%, transparent);
+  --bg-nav-active: color-mix(in srgb, var(--ink-white) 10%, transparent);
+  --bg-nav-hover: color-mix(in srgb, var(--ink-white) 16%, transparent);
   --bg-selected: color-mix(in srgb, var(--accent) 18%, transparent);
   /* 段控件：容器即弹窗底，选中格提亮一档；暗底上明度空间足够，不吃阴影 */
   --bg-seg-thumb: var(--bg-hover-strong);
@@ -500,7 +503,8 @@ body {
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --duration-fast: 180ms;
   --duration-normal: 300ms;
-  --accent-bar-w: 3px;
+  --duration-slow: 800ms;
+  --section-bar-w: 3px;
   --scrollbar-size: 8px;
   --scrollbar-size-hover: 12px;
 }

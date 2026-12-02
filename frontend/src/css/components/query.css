@@ -352,30 +352,8 @@ body.is-col-resizing {
   gap: var(--space-2);
 }
 
-.tag-cond__modes {
-  display: inline-flex;
+.tag-cond > .seg {
   align-self: flex-start;
-  overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-}
-
-.tag-cond__mode {
-  padding: var(--space-050) var(--space-250);
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--fg-muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    background var(--duration-fast) var(--ease-out);
-}
-
-.tag-cond__mode.is-active {
-  color: var(--accent);
-  background: var(--accent-bg);
 }
 
 .tag-cond__group {
