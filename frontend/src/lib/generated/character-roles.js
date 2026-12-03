@@ -1,9 +1,9 @@
 export const CHARACTER_SCOPES = [
-  { id: "main_only", rank: 0, default: true },
-  { id: "with_side", rank: 1, default: false },
+  { id: "main_only", rank: 0, default: false },
+  { id: "with_side", rank: 1, default: true },
 ];
 
-export const DEFAULT_CHARACTER_SCOPE = "main_only";
+export const DEFAULT_CHARACTER_SCOPE = "with_side";
 
 export const ROLE_SPECS = [
   { id: "main", tier: 0, minScope: "main_only" },

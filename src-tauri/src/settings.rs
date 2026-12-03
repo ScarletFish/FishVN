@@ -9,7 +9,7 @@ pub use crate::generated::character_roles::CharacterScope;
 
 const FILE_NAME: &str = "config.json";
 
-pub const DEFAULT_HOTKEY_BINDING: &str = "Ctrl+Alt+Z";
+pub const DEFAULT_HOTKEY_BINDING: &str = "Alt+X";
 pub const DEFAULT_SCREENSHOT_HOTKEY_BINDING: &str = "F11";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,13 +167,13 @@ config_fields! {
         accent: Accent = Accent::Default,
         dashboard_layout: Vec<DashboardModule> = default_dashboard_layout(),
         dashboard_include_uninstalled: bool = true,
-        hide_r18_tags: bool = false,
+        hide_r18_tags: bool = true,
         spoiler_level: SpoilerLevel = SpoilerLevel::HideAll,
         excluded_tags: Vec<String> = default_excluded_tags(),
         character_scope: CharacterScope = Default::default(),
         vndb_sync_mode: VndbSyncMode = VndbSyncMode::Download,
-        vndb_sync_wishlist: bool = false,
-        vndb_sync_rating: bool = true,
+        vndb_sync_wishlist: bool = true,
+        vndb_sync_rating: bool = false,
         quit_behavior: QuitBehavior = QuitBehavior::Quit,
         game_end_behavior: GameEndBehavior = GameEndBehavior::ShowWindow,
         minimize_on_launch: bool = true,
@@ -644,18 +644,18 @@ mod tests {
     }
 
     #[test]
-    fn r18标签隐藏开关默认关闭且局部补丁可开启() {
+    fn r18标签隐藏开关默认开启且局部补丁可关闭() {
         let _guard = exclusive();
         let tmp = tempfile::tempdir().unwrap();
         init(tmp.path());
+        assert!(current().hide_r18_tags);
+
+        let config = patch(tmp.path(), ConfigPatch { hide_r18_tags: Some(false), ..Default::default() }).unwrap();
+        assert!(!config.hide_r18_tags);
         assert!(!current().hide_r18_tags);
 
-        let config = patch(tmp.path(), ConfigPatch { hide_r18_tags: Some(true), ..Default::default() }).unwrap();
-        assert!(config.hide_r18_tags);
-        assert!(current().hide_r18_tags);
-
         init(tmp.path());
-        assert!(current().hide_r18_tags);
+        assert!(!current().hide_r18_tags);
         let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
         assert!(text.contains("hide_r18_tags"));
     }
@@ -773,49 +773,49 @@ mod tests {
     }
 
     #[test]
-    fn vndb_sync_wishlist_默认不同步且补丁可改() {
+    fn vndb_sync_wishlist_默认同步且补丁可改() {
         let _guard = exclusive();
         let tmp = tempfile::tempdir().unwrap();
         init(tmp.path());
-        assert!(!current().vndb_sync_wishlist);
+        assert!(current().vndb_sync_wishlist);
 
         let config = patch(
             tmp.path(),
             ConfigPatch {
-                vndb_sync_wishlist: Some(true),
+                vndb_sync_wishlist: Some(false),
                 ..Default::default()
             },
         )
         .unwrap();
-        assert!(config.vndb_sync_wishlist);
-        assert!(view().vndb_sync_wishlist);
+        assert!(!config.vndb_sync_wishlist);
+        assert!(!view().vndb_sync_wishlist);
 
         init(tmp.path());
-        assert!(current().vndb_sync_wishlist);
+        assert!(!current().vndb_sync_wishlist);
         let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
         assert!(text.contains("vndb_sync_wishlist"));
     }
 
     #[test]
-    fn vndb_sync_rating_默认同步且补丁可关() {
+    fn vndb_sync_rating_默认不同步且补丁可开() {
         let _guard = exclusive();
         let tmp = tempfile::tempdir().unwrap();
         init(tmp.path());
-        assert!(current().vndb_sync_rating);
+        assert!(!current().vndb_sync_rating);
 
         let config = patch(
             tmp.path(),
             ConfigPatch {
-                vndb_sync_rating: Some(false),
+                vndb_sync_rating: Some(true),
                 ..Default::default()
             },
         )
         .unwrap();
-        assert!(!config.vndb_sync_rating);
-        assert!(!view().vndb_sync_rating);
+        assert!(config.vndb_sync_rating);
+        assert!(view().vndb_sync_rating);
 
         init(tmp.path());
-        assert!(!current().vndb_sync_rating);
+        assert!(current().vndb_sync_rating);
     }
 
     #[test]
@@ -863,11 +863,11 @@ mod tests {
     }
 
     #[test]
-    fn 角色范围默认仅主要且客串始终排除() {
+    fn 角色范围默认含配角且客串始终排除() {
         let _guard = exclusive();
         let tmp = tempfile::tempdir().unwrap();
         init(tmp.path());
-        assert_eq!(current().character_scope, CharacterScope::MainOnly);
+        assert_eq!(current().character_scope, CharacterScope::WithSide);
         assert!(CharacterScope::MainOnly.allows("main"));
         assert!(CharacterScope::MainOnly.allows("primary"));
         assert!(!CharacterScope::MainOnly.allows("side"));
@@ -878,18 +878,18 @@ mod tests {
         let config = patch(
             tmp.path(),
             ConfigPatch {
-                character_scope: Some(CharacterScope::WithSide),
+                character_scope: Some(CharacterScope::MainOnly),
                 ..Default::default()
             },
         )
         .unwrap();
-        assert_eq!(config.character_scope, CharacterScope::WithSide);
-        assert_eq!(view().character_scope, CharacterScope::WithSide);
+        assert_eq!(config.character_scope, CharacterScope::MainOnly);
+        assert_eq!(view().character_scope, CharacterScope::MainOnly);
 
         init(tmp.path());
-        assert_eq!(current().character_scope, CharacterScope::WithSide);
+        assert_eq!(current().character_scope, CharacterScope::MainOnly);
         let text = std::fs::read_to_string(tmp.path().join(FILE_NAME)).unwrap();
-        assert!(text.contains("\"with_side\""));
+        assert!(text.contains("\"main_only\""));
     }
 
     #[test]
@@ -898,7 +898,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         std::fs::write(tmp.path().join(FILE_NAME), r#"{"theme":"dark"}"#).unwrap();
         init(tmp.path());
-        assert_eq!(current().character_scope, CharacterScope::MainOnly);
+        assert_eq!(current().character_scope, CharacterScope::WithSide);
     }
 
     #[test]

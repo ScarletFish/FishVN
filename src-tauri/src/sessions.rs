@@ -385,7 +385,7 @@ pub fn launch(shared: Arc<Mutex<Connection>>, game_id: &str, app: Option<AppHand
     )?;
     drop(conn);
 
-    if config.screenshot_hotkey_binding.is_some() && config.screenshot_dir.is_some() {
+    if config.screenshot_hotkey_binding.is_some() {
         if let Ok(job_handle) = duplicated_job(&job) {
             crate::capture_dock::start(game_name.clone(), job_handle, scope.clone());
         }

@@ -1,8 +1,8 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CharacterScope {
-    #[default]
     #[serde(rename = "main_only")]
     MainOnly,
+    #[default]
     #[serde(rename = "with_side")]
     WithSide,
 }

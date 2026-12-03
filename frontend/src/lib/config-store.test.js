@@ -70,6 +70,10 @@ describe('loadConfig', () => {
     expect(config.excluded_tags).toEqual([]);
     expect(config.character_scope).toBe(DEFAULT_CHARACTER_SCOPE);
     expect(config.vndb_sync_mode).toBe('download');
+    expect(config.hide_r18_tags).toBe(true);
+    expect(config.vndb_sync_wishlist).toBe(true);
+    expect(config.vndb_sync_rating).toBe(false);
+    expect(config.hotkey_binding).toBe('Alt+X');
     expect(config.backup_retention_days).toBe(null);
   });
 });
@@ -78,21 +82,21 @@ describe('saveConfig', () => {
   test('先乐观写，再把补丁交给后端', async () => {
     mocks.updateConfig.mockResolvedValue(undefined);
 
-    const pending = saveConfig({ hide_r18_tags: true });
-    expect(readConfig().hide_r18_tags).toBe(true);
+    const pending = saveConfig({ hide_r18_tags: false });
+    expect(readConfig().hide_r18_tags).toBe(false);
 
     const ok = await pending;
     expect(ok).toBe(true);
     expect(mocks.toast).not.toHaveBeenCalled();
-    expect(mocks.updateConfig).toHaveBeenCalledWith({ hide_r18_tags: true });
+    expect(mocks.updateConfig).toHaveBeenCalledWith({ hide_r18_tags: false });
   });
 
   test('写失败时回滚并提示', async () => {
     mocks.updateConfig.mockRejectedValue(new Error('boom'));
 
-    await expect(saveConfig({ hide_r18_tags: true })).resolves.toBe(false);
+    await expect(saveConfig({ hide_r18_tags: false })).resolves.toBe(false);
 
-    expect(readConfig().hide_r18_tags).toBe(false);
+    expect(readConfig().hide_r18_tags).toBe(true);
     expect(mocks.toast).toHaveBeenCalledWith('boom', 'error');
   });
 

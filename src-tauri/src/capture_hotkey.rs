@@ -15,19 +15,31 @@ const SHOT_FAILED: &str = "截图未保存";
 static BINDING: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 static LAST_SHOT: Mutex<Option<PathBuf>> = Mutex::new(None);
 
+fn screenshot_root(configured: Option<&str>, base: &Path) -> PathBuf {
+    configured
+        .map(str::trim)
+        .filter(|raw| !raw.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| base.join("screenshots"))
+}
+
 fn take_shot(app: &AppHandle) {
     let config = settings::current();
-    let Some(root) = config.screenshot_dir.as_deref().map(Path::new) else {
-        log::warn!(target: "hotkey", "截图快捷键触发但未设置截图目录");
-        notify::toast(app, SHOT_FAILED, "先在设置里选择截图保存目录");
-        return;
+    let base = match crate::data_dir(app) {
+        Ok(dir) => dir,
+        Err(err) => {
+            log::warn!(target: "hotkey", "无法确定截图保存位置：{err}");
+            notify::toast(app, SHOT_FAILED, "无法确定截图保存位置");
+            return;
+        }
     };
+    let root = screenshot_root(config.screenshot_dir.as_deref(), &base);
     let Some((name, rect)) = crate::capture_dock::current_target() else {
         log::warn!(target: "hotkey", "截图快捷键触发但游戏窗口不在前台");
         notify::toast(app, SHOT_FAILED, "游戏不在前台");
         return;
     };
-    match crate::screenshots::capture(root, &name, rect) {
+    match crate::screenshots::capture(&root, &name, rect) {
         Ok(path) => {
             log::info!(target: "hotkey", "快捷键截图成功：{name}");
             let file = path
@@ -86,4 +98,33 @@ pub fn install(app: &AppHandle, target: Option<&str>) -> Result<()> {
 pub fn rebind(app: &AppHandle) -> Result<()> {
     let config = settings::current();
     install(app, config.screenshot_hotkey_binding.as_deref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 截图目录未设置时回退到数据目录() {
+        assert_eq!(
+            screenshot_root(None, Path::new("D:/data")),
+            PathBuf::from("D:/data/screenshots")
+        );
+    }
+
+    #[test]
+    fn 截图目录为空白时回退到数据目录() {
+        assert_eq!(
+            screenshot_root(Some("   "), Path::new("D:/data")),
+            PathBuf::from("D:/data/screenshots")
+        );
+    }
+
+    #[test]
+    fn 截图目录已设置时使用配置值() {
+        assert_eq!(
+            screenshot_root(Some("D:/shots"), Path::new("D:/data")),
+            PathBuf::from("D:/shots")
+        );
+    }
 }
