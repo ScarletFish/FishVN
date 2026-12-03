@@ -63,11 +63,14 @@
   });
 
   async function refresh() {
+    const left = scrollEl?.scrollLeft ?? 0;
     try {
       characters = await api.listGameCharacters(gameId);
     } catch {
       characters = [];
     }
+    await tick();
+    if (scrollEl) scrollEl.scrollLeft = left;
   }
 
   $effect(() => {

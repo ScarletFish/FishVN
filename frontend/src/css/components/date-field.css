@@ -162,9 +162,7 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-raised);
   outline: none;
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .cal-pop__viewport {
@@ -174,7 +172,6 @@
 
 .cal-pop__menu[data-starting-style] {
   opacity: 0;
-  transform: translateY(-6px) scale(0.98);
 }
 
 .cal-pop__opt {

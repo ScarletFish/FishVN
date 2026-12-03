@@ -2,6 +2,8 @@
 
 GSAP 与 ScrollTrigger 以 vendor 全局脚本加载（`public/vendor/gsap/`，`index.html` 在模块脚本之前引入）。动画代码全程判空 `globalThis.gsap`，脚本缺失时界面照常渲染，动画只是增强层；`prefers-reduced-motion: reduce` 时入场动画直接跳过。
 
+**浮层入场只淡入**。带文字的浮层出现时只动 opacity。bits-ui 的 `[data-starting-style]` 同样只动 opacity。`transform` 会把文字提到合成层栅格化。动画结束，合成层撤销，文字重绘。用户看到文字由虚变实，并伴随位移。SelectDd、操作菜单和日历下拉统一采用淡入。减少动画分支不再单独补偿 `transform`。
+
 滚动入场（`lib/scroll-anim.js`）：区块 fade+rise、卡片按批 stagger，触发线在视口 92% 处、`once` 自毁；scroller 固定 `.shell__main`，它也是页面的唯一滚动容器。使用契约：视图持有一个实例，用数据签名 gate 驱动——`$effect` 里比较签名，变化后才 `tick().then(build)`，`build` 先 `kill` 旧 trigger 并清内联样式（防残留 `opacity: 0`），视图销毁时调 `kill()`。动画只动 transform 与 opacity。
 
 主题与强调色切换经 `document.startViewTransition` 包裹（`theme.js` 的 `setTheme`/`setAccent`），整窗交叉淡入；启动同步（`syncTheme`/`syncAccent`）不走过渡。API 缺失或 `prefers-reduced-motion` 时直接生效。跟随系统下的系统切换不套过渡，避免用户在别的应用里换主题时本窗跟着做一次交叉淡入。

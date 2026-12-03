@@ -12,7 +12,8 @@
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
-.cover-card:hover {
+.cover-card:hover,
+.cover-card:has(.menu.is-open) {
   transform: translateY(calc(var(--space-050) * -1));
 }
 
