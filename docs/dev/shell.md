@@ -26,9 +26,9 @@
 
 `splash` 是纯 HTML/CSS，JS 不执行也照样显示 —— 前端整体挂掉时 Rust 兜底 show 出来的是静态加载页，不是空窗。判定落在 `index.html` 的内联脚本里：内容在该阈值内就绪则窗口跳过加载页，否则窗口与加载页同时出现。加载页有最短可见时长，避免出现即被撤走。
 
-品牌鱼形只有一份 `path`：`index.html` 的 `#fishvn-fish` 精灵，启动页大图标靠 `<use>` 引用它，换鱼形只改这一处。启动页是负形用法（`--splash-accent` 底色、鱼挖成白）。
+品牌 FV 字标的矢量源在 `frontend/public/favicon.svg`；启动页为保持纯 HTML/CSS，在 `index.html` 内嵌了同一组路径的 `#fishvn-fv` 精灵，换字标时两处一起改。启动页和关于页都用深炭灰底白字，不跟主题或强调色联动。
 
-`frontend/public/favicon.svg` 与 `src-tauri/icons/*` 是构建期资源，拿不到运行时 token，因此是品牌的独立拷贝：底色写死浅色默认 `--accent`，鱼写死 `--fg-on-accent`，不跟主题或色系联动——外部识别锚定默认品牌色是有意为之。设置里「关于」页的 112px 大图直接取 `/favicon.svg`，不走精灵的 `<use>`，改品牌图时两处一起看。改图标用 `npx tauri icon frontend/public/favicon.svg -o src-tauri/icons` 重生成，多出来的 `android/`、`ios/` 删掉；鱼占方块宽度的比例写了两遍（favicon 的 `transform`、启动页 `#splash .brand-mark svg` 的 `width`），改一处要两处一起改。
+`frontend/public/favicon.svg` 与 `src-tauri/icons/*` 是构建期资源，拿不到运行时 token，因此是品牌的独立拷贝：深炭灰底 + 白字标写死，不跟主题或色系联动——外部识别锚定固定品牌色是有意为之。设置里「关于」页的 112px 大图直接取 `/favicon.svg`，启动页走 `index.html` 的内嵌精灵，README 顶图取 `128x128.png`，改品牌图时三处一起看。改图标用 `npx tauri icon frontend/public/favicon.svg -o src-tauri/icons` 重生成，多出来的 `android/`、`ios/` 删掉。
 
 ## 窗口尺寸
 

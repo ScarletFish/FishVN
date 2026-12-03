@@ -30,7 +30,7 @@
   justify-self: center;
   display: flex;
   align-items: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--fw-bold);
   letter-spacing: 0.03em;
   line-height: 1;
@@ -43,7 +43,7 @@
 }
 
 .titlebar__brand-vn {
-  color: var(--accent);
+  color: var(--fg-default);
 }
 
 .titlebar__iconbtn {
